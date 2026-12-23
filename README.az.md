@@ -1,0 +1,48 @@
+# Düzəlt
+
+[English](README.md) · **Azərbaycanca**
+
+![Qarışıq mətn kopyalanır, Düzəlt onu aydın prompta çevirir](media/demo.gif)
+
+Kopyaladığın qarışıq mətni master prompt-a çevirən Mac app-ı.
+
+1. Promptu kopyala (⌘C).
+2. ⌃⌥D (Control + Option + D) bas.
+3. ⌘V ilə yapışdır.
+
+## Quraşdırma
+
+macOS 13+, Xcode Command Line Tools və giriş edilmiş [Claude Code](https://code.claude.com/docs/en/setup) lazımdır.
+
+```bash
+git clone https://github.com/hacagahasanli/duzelt.git
+cd duzelt
+./build.sh
+open ~/Applications/Duzelt.app
+```
+
+## Pəncərə
+
+Zolaq ekranın yuxarısında, ortada açılır və fokusu götürmür, ona görə altında işləməyə davam edə bilərsən.
+
+- **Mətnə və ya ⌄ düyməsinə klik**: tam mətni açır, yenidən klik yığır.
+- **■ və ya ⌃⌥D**: dayandırır. Kopyaladığın mətn yerində qalır, ↻ yenidən başladır.
+- **Kopyala düyməsi**: göstərilən mətni yenidən kopyalayır.
+
+Menyuda: nəticənin dili, "Hazır olanda özü yapışdırsın", "Sonra özü göndərsin", "Mac açılanda başlasın".
+
+## Özü yapışdırsın
+
+macOS bir dəfə Accessibility icazəsi istəyir. Terminalda yalnız Claude Code pəncərəsinə yapışdırır, köhnə qaralamanı Ctrl+U ilə təmizləyir (Ctrl+Y geri qaytarır). Bu arada nəsə yazmısansa və ya klik etmisənsə, yapışdırmır. App yenidən yığılanda icazəni təzədən vermək lazım olur.
+
+## Məxfilik
+
+- Yalnız ⌃⌥D basanda clipboard-u oxuyur. Sessiyaları oxumur, tarixçə saxlamır.
+- Mətn Claude-a sənin Claude Code girişinlə gedir. Tanınan parol və token-lər göndərilmir, nəticədə yerinə qaytarılır.
+- Parol menecerinin "gizli" işarələdiyi mətni oxumur.
+
+## Promptları yaxşılaşdırmaq
+
+Qaydalar `Sources/Rules.swift` faylındadır. Tənqidçi app-ın içində deyil, ayrıca alətdir: `python3 tools/critic.py "qaralaman"` nəticəni sərt tənqid edir və hansı qaydanın çatmadığını deyir. Dəyişəndən sonra app-dan çıx və `./build.sh` işlət.
+
+Terminaldan: `pbpaste | ~/Applications/Duzelt.app/Contents/MacOS/Duzelt --fix`
