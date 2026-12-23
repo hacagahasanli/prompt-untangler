@@ -78,5 +78,15 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          sha256sum PromptUntangler.exe
-          gh release create "$GITHUB_REF_NAME" PromptUntangler.exe --repo "$GITHUB_REPOSITORY" --generate-notes
+          cat > notes.md <<EOF
+          Copy a messy prompt, press a shortcut, paste a clear one. You need [Claude Code](https://code.claude.com/docs/en/setup), installed and signed in.
+
+          **Windows 10 or 11 (64-bit):** download PromptUntangler.exe below and open it. It is not code-signed, so Windows may warn you: choose **More info**, then **Run anyway**. Copy a prompt and press **Ctrl+Alt+D**.
+
+          **Mac:** build it with the [steps in the README](https://github.com/$GITHUB_REPOSITORY#mac).
+
+          The Windows version is new. It passed its tests on a Windows server with a stand-in for Claude, and has had little use on everyday PCs. If something is off, please [open an issue](https://github.com/$GITHUB_REPOSITORY/issues/new).
+
+          SHA-256 of PromptUntangler.exe: \`$(sha256sum PromptUntangler.exe | cut -d' ' -f1)\`
+          EOF
+          gh release create "$GITHUB_REF_NAME" PromptUntangler.exe --repo "$GITHUB_REPOSITORY" --title "Prompt Untangler $GITHUB_REF_NAME" --notes-file notes.md
