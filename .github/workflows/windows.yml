@@ -1,0 +1,92 @@
+name: Windows
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+    paths: ["windows/**", "Sources/Rules.swift", ".github/workflows/windows.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Build
+        run: dotnet publish windows -c Release -o dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PromptUntangler-windows-x64
+          path: dist/PromptUntangler.exe
+
+  claude:
+    # No login here, so the real Claude Code must accept the call and then say it is signed out.
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: PromptUntangler-windows-x64 }
+      - shell: pwsh
+        run: |
+          npm install -g @anthropic-ai/claude-code 2>&1 | Select-Object -Last 2
+          claude --version
+          $out = "fix teh login bug" | & ./PromptUntangler.exe --fix 2>&1 | Out-String
+          Write-Host "answer: $out"
+          if ($out -notmatch "(?i)log ?in|api key|auth") { exit 1 }
+          exit 0
+
+  desktop:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [flow, limits, paste, tray]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: PromptUntangler-windows-x64 }
+      - shell: pwsh
+        run: |
+          pip install -q pywin32 pillow pywinauto
+          python -X utf8 windows/tests/window_test.py PromptUntangler.exe shots ${{ matrix.part }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots-${{ matrix.part }}
+          path: shots
+
+  release:
+    # Only for a version tag, and only once everything above has passed.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build, claude, desktop]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: PromptUntangler-windows-x64 }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > notes.md <<EOF
+          Copy a messy prompt, press a shortcut, paste a clear one. You need [Claude Code](https://code.claude.com/docs/en/setup), installed and signed in.
+
+          **Windows 10 or 11 (64-bit):** download PromptUntangler.exe below and open it. It is not code-signed, so Windows may warn you: choose **More info**, then **Run anyway**. Copy a prompt and press **Ctrl+Alt+D**.
+
+          **Mac:** build it with the [steps in the README](https://github.com/$GITHUB_REPOSITORY#mac).
+
+          The Windows version is new. It passed its tests on a Windows server with a stand-in for Claude, and has had little use on everyday PCs. If something is off, please [open an issue](https://github.com/$GITHUB_REPOSITORY/issues/new).
+
+          SHA-256 of PromptUntangler.exe: \`$(sha256sum PromptUntangler.exe | cut -d' ' -f1)\`
+          EOF
+          gh release create "$GITHUB_REF_NAME" PromptUntangler.exe --repo "$GITHUB_REPOSITORY" --title "Prompt Untangler $GITHUB_REF_NAME" --notes-file notes.md

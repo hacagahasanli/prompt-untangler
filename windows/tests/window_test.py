@@ -1,0 +1,199 @@
+"""Drives the real app on a real Windows desktop: Notepad, the shortcut, the clipboard, the mouse.
+Usage: python window_test.py <PromptUntangler.exe> <folder for screenshots> <flow|limits|paste|tray>   (needs pywin32, pillow and pywinauto; takes over the desktop)"""
+import ctypes, json, os, subprocess, sys, time
+import win32api, win32clipboard as cb, win32con, win32gui, win32process
+from PIL import ImageGrab
+
+PART = sys.argv[3]
+EXE, OUT = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
+HERE = os.path.dirname(os.path.abspath(__file__))
+DATA = os.path.join(os.environ["LOCALAPPDATA"], "PromptUntangler")
+os.makedirs(OUT, exist_ok=True)
+ctypes.windll.shcore.SetProcessDpiAwareness(2)
+env = dict(os.environ, UNTANGLER_CLAUDE=os.path.join(HERE, "fake.cmd"))
+DRAFT = "make me landing pgae for my coffe shop, menu n table booking token: ghp_abcdefghijklmnopqrstuv123456"
+failed = []
+
+def check(name, ok, info=""):
+    print(("PASS  " if ok else "FAIL  ") + name + (f"   [{info}]" if info != "" and not ok else ""), flush=True)
+    if not ok: failed.append(name)
+
+def shot(name): ImageGrab.grab().save(os.path.join(OUT, name + ".png"))
+def keys(*vks):
+    for vk in vks: win32api.keybd_event(vk, 0, 0, 0); time.sleep(0.02)
+    for vk in reversed(vks): win32api.keybd_event(vk, 0, win32con.KEYEVENTF_KEYUP, 0); time.sleep(0.02)
+CTRL, ALT = win32con.VK_CONTROL, win32con.VK_MENU
+def shortcut(): keys(CTRL, ALT, ord("D"))
+
+def board(write=None, mark=None):
+    for _ in range(40):
+        try: cb.OpenClipboard(); break
+        except Exception: time.sleep(0.05)
+    try:
+        if write is not None:
+            cb.EmptyClipboard(); cb.SetClipboardText(write, cb.CF_UNICODETEXT)
+            if mark: cb.SetClipboardData(cb.RegisterClipboardFormat(mark), b"\0\0\0\0")
+            return write
+        return cb.GetClipboardData(cb.CF_UNICODETEXT) if cb.IsClipboardFormatAvailable(cb.CF_UNICODETEXT) else ""
+    finally: cb.CloseClipboard()
+
+def strip():
+    found = []
+    def each(h, _):
+        if win32gui.IsWindowVisible(h) and win32gui.GetWindowText(h) == "Prompt Untangler": found.append(h)
+    win32gui.EnumWindows(each, None)
+    return found[0] if found else None
+def wait(f, seconds):
+    end = time.time() + seconds
+    while time.time() < end:
+        if f(): return True
+        time.sleep(0.05)
+    return False
+def click(x, y):
+    """x, y as in the strip's own drawing: 660 wide, top left of the window is 0, 0."""
+    l, t, r, _ = win32gui.GetWindowRect(strip()); k = (r - l) / 660
+    win32api.SetCursorPos((int(l + x * k), int(t + y * k))); time.sleep(0.15)
+    win32api.mouse_event(win32con.MOUSEEVENTF_LEFTDOWN, 0, 0); time.sleep(0.05); win32api.mouse_event(win32con.MOUSEEVENTF_LEFTUP, 0, 0); time.sleep(0.05)
+def away(): win32api.SetCursorPos((40, 500))
+def lit(x, y):
+    l, t, r, _ = win32gui.GetWindowRect(strip()); k = (r - l) / 660
+    return ImageGrab.grab().getpixel((int(l + x * k), int(t + y * k)))[:3]
+def processes(name): return subprocess.run(["tasklist", "/FI", f"IMAGENAME eq {name}", "/NH"], capture_output=True, text=True).stdout.lower().count(name.lower())
+def start():
+    p = subprocess.Popen([EXE], env=env); began = time.time()
+    wait(lambda: win32gui.FindWindowEx(win32con.HWND_MESSAGE, 0, None, "PromptUntanglerKeys"), 20); print(f"INFO  start took {time.time() - began:.1f} s"); time.sleep(1.5); return p
+def settings(**k):
+    os.makedirs(DATA, exist_ok=True)
+    with open(os.path.join(DATA, "settings.json"), "w") as f: json.dump({"Language": "same", "Interface": "en", "Greeted": True, **k}, f)
+
+note = os.path.join(OUT, "note.txt"); open(note, "w").close()
+subprocess.Popen(["notepad.exe", note])
+def notepad():
+    h = []
+    win32gui.EnumWindows(lambda w, _: h.append(w) if win32gui.IsWindowVisible(w) and "note" in win32gui.GetWindowText(w).lower() and "notepad" in win32gui.GetWindowText(w).lower() else None, None)
+    return h[0] if h else None
+wait(notepad, 20); time.sleep(2)
+pad = notepad(); print("notepad:", win32gui.GetWindowText(pad) if pad else None)
+def focus():
+    l, t, r, b = win32gui.GetWindowRect(pad)
+    win32api.SetCursorPos(((l + r) // 2, b - 60)); win32api.mouse_event(win32con.MOUSEEVENTF_LEFTDOWN, 0, 0); win32api.mouse_event(win32con.MOUSEEVENTF_LEFTUP, 0, 0); time.sleep(0.4)
+win32gui.SetWindowPos(pad, 0, 60, 330, 900, 400, 0)
+focus()
+check("Notepad is in front", win32gui.GetForegroundWindow() == pad, win32gui.GetWindowText(win32gui.GetForegroundWindow()))
+
+def text():
+    keys(CTRL, ord("A")); board(""); keys(CTRL, ord("C")); time.sleep(0.4); return board()
+def relaunch(**k):
+    global p
+    p.kill(); p.wait(); time.sleep(1.5); settings(**k); p = start()
+def draft_in_pad(): focus(); keys(CTRL, ord("A")); board(DRAFT); keys(CTRL, ord("V")); time.sleep(0.2); keys(CTRL, ord("A")); keys(CTRL, ord("C")); time.sleep(0.4)
+
+def flow():
+    global p, result
+    # First start
+    settings(Greeted=False)
+    board("hello"); began = time.time(); p = subprocess.Popen([EXE], env=env)
+    check("first start says hello", wait(strip, 20)); print(f"INFO  first start took {time.time() - began:.1f} s"); time.sleep(0.6); shot("0-hello")
+    away(); wait(lambda: not strip(), 12); check("hello leaves by itself", not strip())
+
+    # The main flow, from a real copy in Notepad
+    board(DRAFT); focus(); keys(CTRL, ord("V")); time.sleep(0.3); keys(CTRL, ord("A")); board(""); keys(CTRL, ord("C")); time.sleep(0.4)
+    check("draft copied from Notepad", board() == DRAFT, board())
+    away(); shortcut()
+    check("shortcut opens the strip", wait(strip, 2)); time.sleep(0.6); shot("1-thinking")
+    check("Notepad keeps the focus", win32gui.GetForegroundWindow() == pad)
+    l, t, r, b = win32gui.GetWindowRect(strip()); w = win32api.GetSystemMetrics(0)
+    check("top centre", t == 0 and abs((l + r) / 2 - w / 2) <= 1, (l, t, r, b, w))
+    time.sleep(1.8); shot("2-writing"); check("clipboard untouched while writing", board() == DRAFT)
+    check("result on the clipboard", wait(lambda: board().startswith("Build a landing page"), 12), board()[:60])
+    time.sleep(1.5); shot("3-done"); result = board()
+    check("letters and line breaks survive", "ə ı ş ğ ✓\r\n\r\nDesign:" in result, repr(result[70:130]))
+    check("secret put back", "ghp_abcdefghijklmnopqrstuv123456" in result and "⟦" not in result)
+    with open(os.path.join(os.environ["TEMP"], "fake-claude.json"), encoding="utf-8") as f: sent = json.load(f)
+    check("secret never sent", "ghp_" not in sent["draft"] and "⟦1⟧" in sent["draft"])
+    a = sent["args"]; check("empty options reach Claude", a[a.index("--tools") + 1] == "" and a[a.index("--setting-sources") + 1] == "" and "claude-opus-5-6" in a, a)
+    check("Notepad still has the focus", win32gui.GetForegroundWindow() == pad)
+
+    click(300, 30); time.sleep(0.6); away(); time.sleep(0.4); shot("4-open")
+    check("click opens the full text", lit(60, 300) != lit(4, 300) and max(lit(50, 390)) < 60, (lit(60, 300), lit(50, 390)))
+    time.sleep(9); check("open text stays", strip() is not None)
+    check("clicking the strip leaves focus alone", win32gui.GetForegroundWindow() == pad)
+    click(300, 30); time.sleep(0.3)
+    board("other"); click(478, 33); time.sleep(0.5); check("copy button", board() == result, board()[:40]); shot("5-copied")
+    click(546, 33); check("close button", wait(lambda: not strip(), 2))
+    shortcut(); time.sleep(0.8); check("own result is shown, not rewritten", strip() is not None and board() == result); shot("6-again")
+    shortcut(); check("and closed on the next press", wait(lambda: not strip(), 2))
+
+def limits():
+    global p, result
+    settings(); p = start()
+    board(DRAFT); shortcut(); wait(lambda: board() != DRAFT, 14); result = board(); shortcut(); wait(lambda: not strip(), 3)
+
+    # Stop, retry
+    board(DRAFT); shortcut(); time.sleep(2.2); click(512, 33); time.sleep(0.5); shot("7-stopped"); time.sleep(4)
+    check("stop button keeps the draft", board() == DRAFT, board()[:40])
+    wait(lambda: not strip(), 10); shortcut(); time.sleep(2); shortcut(); time.sleep(5); check("shortcut stops too", board() == DRAFT)
+
+    # Things that must be left alone
+    wait(lambda: not strip(), 12); board("hunter2hunter2", "ExcludeClipboardContentFromMonitorProcessing"); shortcut(); time.sleep(0.8); shot("8-password")
+    time.sleep(4); check("marked passwords are not read", board() == "hunter2hunter2")
+    board(DRAFT); shortcut(); time.sleep(2); board("newer copy"); time.sleep(6); check("newer copy is kept", board() == "newer copy", board()[:40]); shot("9-newer")
+    wait(lambda: not strip(), 14)
+    board(DRAFT); subprocess.run([EXE], env=env, timeout=20); check("opening the app again works as the shortcut", wait(lambda: board() == result, 14)); check("only one copy runs", processes("PromptUntangler.exe") == 1)
+
+    # Cost of the animation
+    time.sleep(1); h = win32api.OpenProcess(win32con.PROCESS_QUERY_INFORMATION, False, p.pid)
+    def cpu(): t = win32process.GetProcessTimes(h); return (t["KernelTime"] + t["UserTime"]) / 1e7
+    wait(lambda: not strip(), 14); time.sleep(1); c = cpu(); time.sleep(3); print(f"INFO  idle {100 * (cpu() - c) / 3:.1f} % of one core")
+    board(DRAFT); shortcut(); time.sleep(1.5); c = cpu(); time.sleep(2.5); print(f"INFO  writing {100 * (cpu() - c) / 2.5:.1f} % of one core")
+    wait(lambda: board() == result, 12); wait(lambda: not strip(), 14)
+
+def paste():
+    global p, result
+    settings(); p = start()
+    board(DRAFT); shortcut(); wait(lambda: board() != DRAFT, 14); result = board()
+
+    # Paste, then paste and send; and neither when the user has moved on
+    relaunch(Paste=True); check("nothing left of the old run", processes("python.exe") <= 3, processes("python.exe"))
+    draft_in_pad(); away(); shortcut(); wait(lambda: board() == result, 12); time.sleep(1); shot("a-pasted"); check("pasted over the draft", text().strip() == result.strip(), text()[:60])
+    for n in range(4): # a press as short as 20 ms must count every time
+        wait(lambda: not strip(), 14); draft_in_pad(); shortcut(); time.sleep(1.6 + n * 0.37)
+        keys(win32con.VK_END); keys(ord("X")); wait(lambda: board() == result, 12); time.sleep(0.8); got = text()
+        check(f"not pasted once the user types, {n + 1}", got.lower() == DRAFT.lower() + "x", got[:140])
+    wait(lambda: not strip(), 14); draft_in_pad(); shortcut(); time.sleep(2); focus(); wait(lambda: board() == result, 12); time.sleep(0.8); got = text()
+    check("not pasted once the user clicks", got == DRAFT, got[:140])
+    relaunch(Paste=True, Send=True); draft_in_pad(); shortcut(); wait(lambda: board() == result, 12); time.sleep(1.6); got = text(); check("then Enter", got.startswith(result) and got.endswith("\r\n"), repr(got[-30:]))
+
+    relaunch(Interface="az"); board(DRAFT); shortcut(); time.sleep(2.2); shot("b-az"); wait(lambda: board() == result, 12)
+
+def tray():
+    """The icon next to the clock and its menu, found the way a screen reader finds them."""
+    global p
+    from pywinauto import Desktop
+    settings(); p = start(); d = Desktop(backend="uia")
+    bar = d.window(class_name="Shell_TrayWnd")
+    def icon(where): return [b for b in where.descendants(control_type="Button") if "Prompt Untangler" in (b.window_text() or "")]
+    found = icon(bar)
+    if not found:
+        more = [b for b in bar.descendants(control_type="Button") if "hidden icons" in (b.window_text() or "").lower()]
+        print("INFO  behind the arrow:", bool(more))
+        if more: more[0].click_input(); time.sleep(1.5); shot("t-overflow")
+        for w in d.windows():
+            if "overflow" in (w.window_text() + w.class_name()).lower(): found += icon(w)
+    check("icon next to the clock", bool(found))
+    if not found: return
+    for n, how in enumerate(("left", "right")):
+        found[0].click_input(button=how); time.sleep(1); shot(f"t-menu-{how}")
+        items = [m.window_text() for w in d.windows(process=p.pid) for m in w.descendants(control_type="MenuItem")]
+        check(f"{how} click opens the menu", "Fix what I copied" in items and "Quit" in items, items)
+        if how == "left": keys(win32con.VK_ESCAPE); time.sleep(0.5); found = found if found[0].is_visible() else found
+    for w in d.windows(process=p.pid):
+        for m in w.descendants(control_type="MenuItem"):
+            if m.window_text() == "Quit": m.click_input(); break
+    try: p.wait(8); gone = True
+    except subprocess.TimeoutExpired: gone = False
+    check("Quit quits", gone)
+
+{"tray": tray, "flow": flow, "limits": limits, "paste": paste}[PART]()
+p.kill(); time.sleep(2); check("no Claude left running", processes("python.exe") <= 2, processes("python.exe"))
+print("\nFAILED: " + ", ".join(failed) if failed else "\nall passed"); sys.exit(bool(failed))

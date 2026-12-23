@@ -4,13 +4,15 @@
 
 [![Qarışıq mətn kopyalanır, Prompt Untangler onu aydın prompta çevirir](docs/demo.gif)](https://hacagahasanli.github.io/prompt-untangler/)
 
-Kopyaladığın qarışıq mətni master prompt-a çevirən Mac app-ı.
+Kopyaladığın qarışıq mətni master prompt-a çevirən Mac və Windows app-ı.
 
 1. Promptu kopyala (⌘C).
 2. ⌃⌥D (Control + Option + D) bas.
 3. ⌘V ilə yapışdır.
 
 ## Quraşdırma
+
+### Mac
 
 macOS 13+, Xcode Command Line Tools və giriş edilmiş [Claude Code](https://code.claude.com/docs/en/setup) lazımdır.
 
@@ -20,6 +22,12 @@ cd prompt-untangler
 ./build.sh
 open ~/Applications/PromptUntangler.app
 ```
+
+### Windows
+
+Windows 10 və ya 11 (64-bit) və giriş edilmiş Claude Code lazımdır. [PromptUntangler.exe](https://github.com/hacagahasanli/prompt-untangler/releases/latest/download/PromptUntangler.exe) faylını yüklə və aç. Fayl imzalı deyil, ona görə Windows xəbərdarlıq edə bilər: **More info**, sonra **Run anyway** seç. İkon saatın yanında, bəzən **^** oxunun arxasında olur.
+
+Qısayollar: **Ctrl+C**, **Ctrl+Alt+D**, **Ctrl+V**.
 
 ## Pəncərə
 
