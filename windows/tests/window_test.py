@@ -59,8 +59,9 @@ def lit(x, y):
     l, t, r, _ = win32gui.GetWindowRect(strip()); k = (r - l) / 660
     return ImageGrab.grab().getpixel((int(l + x * k), int(t + y * k)))[:3]
 def processes(name): return subprocess.run(["tasklist", "/FI", f"IMAGENAME eq {name}", "/NH"], capture_output=True, text=True).stdout.lower().count(name.lower())
-def start(): 
-    p = subprocess.Popen([EXE], env=env); time.sleep(4); return p
+def start():
+    p = subprocess.Popen([EXE], env=env); began = time.time()
+    wait(lambda: win32gui.FindWindowEx(win32con.HWND_MESSAGE, 0, None, "PromptUntanglerKeys"), 20); print(f"INFO  start took {time.time() - began:.1f} s"); time.sleep(1.5); return p
 def settings(**k):
     os.makedirs(DATA, exist_ok=True)
     with open(os.path.join(DATA, "settings.json"), "w") as f: json.dump({"Language": "same", "Interface": "en", "Greeted": True, **k}, f)
@@ -91,8 +92,8 @@ def flow():
     global p, result
     # First start
     settings(Greeted=False)
-    board("hello"); p = start()
-    check("first start says hello", strip() is not None); shot("0-hello")
+    board("hello"); began = time.time(); p = subprocess.Popen([EXE], env=env)
+    check("first start says hello", wait(strip, 20)); print(f"INFO  first start took {time.time() - began:.1f} s"); time.sleep(0.6); shot("0-hello")
     away(); wait(lambda: not strip(), 12); check("hello leaves by itself", not strip())
 
     # The main flow, from a real copy in Notepad
