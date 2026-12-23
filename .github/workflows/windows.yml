@@ -1,0 +1,44 @@
+name: Windows
+
+on:
+  push:
+    paths: ["windows/**", "Sources/Rules.swift", ".github/workflows/windows.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Build
+        run: dotnet publish windows -c Release -o dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PromptUntangler-windows-x64
+          path: dist/PromptUntangler.exe
+      - name: Real Claude Code accepts the call (no login here, so it must say so)
+        shell: pwsh
+        run: |
+          npm install -g @anthropic-ai/claude-code 2>&1 | Select-Object -Last 2
+          claude --version
+          $out = "fix teh login bug" | & dist/PromptUntangler.exe --fix 2>&1 | Out-String
+          Write-Host "answer: $out"
+          if ($out -notmatch "(?i)log ?in|api key|auth") { exit 1 }
+          exit 0
+      - name: Use it on a real desktop
+        shell: pwsh
+        run: |
+          pip install -q pywin32 pillow
+          python -X utf8 windows/tests/window_test.py dist/PromptUntangler.exe shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: shots
