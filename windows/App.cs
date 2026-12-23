@@ -63,7 +63,7 @@ public sealed class Tool : IDisposable
     private readonly Application app;
     private readonly Engine engine = new() { Language = Settings.Current.Language };
     private readonly Strip strip = new();
-    private readonly Paster paster = new();
+    private readonly Paster paster;
     private readonly Forms.NotifyIcon tray = new();
     private readonly DispatcherTimer hide = new(), refresh = new() { Interval = TimeSpan.FromMinutes(25) };
     private readonly HwndSource keys;
@@ -78,7 +78,8 @@ public sealed class Tool : IDisposable
         refresh.Tick += (_, _) => Task.Run(engine.Reset); refresh.Start();
         BuildTray();
         keys = new HwndSource(new HwndSourceParameters("PromptUntanglerKeys") { ParentWindow = -3 }); // a window that only receives messages
-        keys.AddHook((IntPtr _, int m, IntPtr _, IntPtr _, ref bool handled) => { if (m == Native.WmHotKey) { handled = true; Trigger(); } return IntPtr.Zero; });
+        keys.AddHook((IntPtr _, int m, IntPtr _, IntPtr l, ref bool handled) => { if (m == Native.WmHotKey) { handled = true; Trigger(); } else if (m == Native.WmInput) paster!.Heard(l); return IntPtr.Zero; });
+        paster = new(keys.Handle);
         Task.Run(engine.Warm);
         if (!Native.RegisterHotKey(keys.Handle, 1, Native.ModControl | Native.ModAlt | Native.ModNoRepeat, 'D'))
             app.Dispatcher.BeginInvoke(() => Fail(Text.L("Ctrl+Alt+D başqa proqram tərəfindən tutulub. Saatın yanındakı menyudan istifadə et.", "Another app uses Ctrl+Alt+D. Use the icon next to the clock instead.")));

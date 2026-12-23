@@ -155,7 +155,12 @@ def paste():
     # Paste, then paste and send; and neither when the user has moved on
     relaunch(Paste=True); check("nothing left of the old run", processes("python.exe") <= 3, processes("python.exe"))
     draft_in_pad(); away(); shortcut(); wait(lambda: board() == result, 12); time.sleep(1); shot("a-pasted"); check("pasted over the draft", text().strip() == result.strip(), text()[:60])
-    wait(lambda: not strip(), 14); draft_in_pad(); shortcut(); time.sleep(2.5); keys(win32con.VK_END); keys(ord("X")); wait(lambda: board() == result, 12); time.sleep(1); got = text(); check("not pasted once the user types", got.lower() == DRAFT.lower() + "x", got[:140])
+    for n in range(4): # a press as short as 20 ms must count every time
+        wait(lambda: not strip(), 14); draft_in_pad(); shortcut(); time.sleep(1.6 + n * 0.37)
+        keys(win32con.VK_END); keys(ord("X")); wait(lambda: board() == result, 12); time.sleep(0.8); got = text()
+        check(f"not pasted once the user types, {n + 1}", got.lower() == DRAFT.lower() + "x", got[:140])
+    wait(lambda: not strip(), 14); draft_in_pad(); shortcut(); time.sleep(2); focus(); wait(lambda: board() == result, 12); time.sleep(0.8); got = text()
+    check("not pasted once the user clicks", got == DRAFT, got[:140])
     relaunch(Paste=True, Send=True); draft_in_pad(); shortcut(); wait(lambda: board() == result, 12); time.sleep(1.6); got = text(); check("then Enter", got.startswith(result) and got.endswith("\r\n"), repr(got[-30:]))
 
     relaunch(Interface="az"); board(DRAFT); shortcut(); time.sleep(2.2); shot("b-az"); wait(lambda: board() == result, 12)

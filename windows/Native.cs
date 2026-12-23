@@ -44,6 +44,29 @@ internal static class Native
         try { using var p = Process.GetProcessById((int)pid); return p.ProcessName.ToLowerInvariant(); } catch (Exception e) when (e is ArgumentException or InvalidOperationException) { return ""; }
     }
 
+    [StructLayout(LayoutKind.Sequential)] private struct RawDevice { public ushort Page, Usage; public uint Flags; public IntPtr Target; }
+    [DllImport("user32.dll", SetLastError = true)] private static extern bool RegisterRawInputDevices(RawDevice[] d, uint n, int size);
+    [DllImport("user32.dll")] private static extern uint GetRawInputData(IntPtr input, uint what, byte[] data, ref uint size, int header);
+    public const int WmInput = 0x00FF;
+
+    /// Starts or stops telling `h` about keys and clicks made in other windows. Unlike polling, it misses none; unlike a hook, it delays none.
+    public static void Listen(IntPtr h, bool on)
+    {
+        RawDevice Device(ushort usage) => new() { Page = 1, Usage = usage, Flags = on ? 0x100u : 1u, Target = on ? h : IntPtr.Zero };
+        RegisterRawInputDevices([Device(6), Device(2)], 2, Marshal.SizeOf<RawDevice>());
+    }
+    public static bool PressOrClick(IntPtr input)
+    {
+        var data = new byte[128]; var size = (uint)data.Length; var header = 8 + 2 * IntPtr.Size;
+        if (GetRawInputData(input, 0x10000003, data, ref size, header) is 0 or uint.MaxValue) return false;
+        return BitConverter.ToUInt32(data) switch
+        {
+            0 => (BitConverter.ToUInt16(data, header + 4) & 0x155) != 0, // a mouse button went down
+            1 => (BitConverter.ToUInt16(data, header + 2) & 1) == 0, // a key went down
+            _ => false,
+        };
+    }
+
     public static bool Down(int vk) => (GetAsyncKeyState(vk) & 0x8000) != 0;
 
     public static void Press(ushort vk, bool control = false)
@@ -82,25 +105,24 @@ internal static class Board
 internal sealed class Paster
 {
     private static readonly HashSet<string> Terminals = ["windowsterminal", "windowsterminalpreview", "openconsole", "conhost", "cmd", "powershell", "pwsh", "alacritty", "wezterm-gui", "mintty", "warp", "ghostty", "kitty"];
-    private readonly System.Windows.Threading.DispatcherTimer watch = new() { Interval = TimeSpan.FromMilliseconds(25) };
+    private readonly IntPtr listener;
     private IntPtr window;
     private DateTime since;
     private bool touched;
 
-    public Paster() => watch.Tick += (_, _) =>
-    {
-        // From the moment the shortcut is let go: any key or click means the user has moved on.
-        if (DateTime.UtcNow - since < TimeSpan.FromSeconds(0.8)) return;
-        for (var vk = 1; vk < 255 && !touched; vk++) if (vk != 3 && Native.Down(vk)) touched = true;
-    };
+    /// `listener` is the window that gets WM_INPUT while a prompt is being written.
+    public Paster(IntPtr listener) => this.listener = listener;
 
-    public void Remember() { window = Native.GetForegroundWindow(); since = DateTime.UtcNow; touched = false; if (Settings.Current.Paste) watch.Start(); }
-    public void Forget() => watch.Stop();
+    public void Remember() { window = Native.GetForegroundWindow(); since = DateTime.UtcNow; touched = false; if (Settings.Current.Paste) Native.Listen(listener, true); }
+    public void Forget() => Native.Listen(listener, false);
+
+    /// Any key or click after the shortcut has been let go means the user has moved on. Which key it was is not looked at.
+    public void Heard(IntPtr input) { if (DateTime.UtcNow - since > TimeSpan.FromSeconds(0.8) && Native.PressOrClick(input)) touched = true; }
 
     /// Returns what to tell the user; empty means "ready, press Ctrl+V".
     public string Deliver(string draft)
     {
-        watch.Stop();
+        Forget();
         if (!Settings.Current.Paste || window == IntPtr.Zero) return "";
         if (touched || Native.GetForegroundWindow() != window || new[] { 0x10, 0x11, 0x12, 0x5B, 0x5C }.Any(Native.Down))
             return Text.L("Hazırdır, sən işlədiyin üçün yapışdırmadım", "Ready. You were busy, so I didn't paste");
