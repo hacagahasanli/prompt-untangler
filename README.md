@@ -4,9 +4,9 @@
 
 # Prompt Untangler
 
-### Copy a messy prompt, press ⌃⌥D, paste a clear one.
+### Copy a messy prompt, press a shortcut, paste a clear one.
 
-Prompt Untangler is a tiny Mac menu bar app that turns your rough notes into a prompt an AI assistant can act on.<br>
+Prompt Untangler is a tiny app for Mac and Windows that turns your rough notes into a prompt an AI assistant can act on.<br>
 It works with any app you can copy from, and runs on the Claude Code login you already have.
 
 <a href="https://hacagahasanli.github.io/prompt-untangler/"><img src="docs/demo.gif" width="100%" alt="A misspelled one-line request for a coffee shop page is copied. Prompt Untangler drops down from the top of the screen, untangles it, and a clear, structured prompt is pasted in its place."></a>
@@ -42,13 +42,11 @@ You paste this (shortened, from the run in the video):
 
 ## Install
 
-You need:
+On both systems you need [Claude Code](https://code.claude.com/docs/en/setup), installed and signed in, with access to Claude Opus 5.6.
 
-- macOS 13 or later
-- [Claude Code](https://code.claude.com/docs/en/setup), installed and signed in, with access to Claude Opus 5.6
-- Apple's Command Line Tools (`xcode-select --install`)
+### Mac
 
-Then:
+For macOS 13 or later, with Apple's Command Line Tools (`xcode-select --install`):
 
 ```bash
 git clone https://github.com/hacagahasanli/prompt-untangler.git
@@ -59,21 +57,35 @@ open ~/Applications/PromptUntangler.app
 
 A ball of thread appears in your menu bar. The app is compiled on your own Mac and copied to `~/Applications`.
 
+### Windows
+
+For 64-bit Windows 10 or 11:
+
+1. Download [PromptUntangler.exe](https://github.com/hacagahasanli/prompt-untangler/releases/latest/download/PromptUntangler.exe) and put it where you want to keep it.
+2. Open it. The file is not code-signed, so Windows may warn you: choose **More info**, then **Run anyway**.
+3. Look for the ball of thread next to the clock. It may be behind the **^** arrow; drag it out to keep it in sight.
+
+Rather build it yourself? With the [.NET 10 SDK](https://dotnet.microsoft.com/download), run `dotnet publish windows -c Release -o dist`.
+
 ## Use
 
-1. Copy your rough prompt with **⌘C**.
-2. Press **⌃⌥D** (Control + Option + D).
-3. When the thread smiles, paste with **⌘V**.
+| | Mac | Windows |
+| --- | --- | --- |
+| 1. Copy your rough prompt | **⌘C** | **Ctrl+C** |
+| 2. Call Prompt Untangler | **⌃⌥D** (Control + Option + D) | **Ctrl+Alt+D** |
+| 3. When the thread smiles, paste | **⌘V** | **Ctrl+V** |
 
 | To | Do this |
 | --- | --- |
-| Stop | Press ⌃⌥D again, or the ■ button |
+| Stop | Press the shortcut again, or the ■ button |
 | Read the whole prompt | Click the text or ⌄ |
 | Start again after stopping | Press ↻ |
-| Get your original text back | Menu bar icon → *Copy my original text* |
-| Change the output language, turn on pasting, open at login | Menu bar icon |
+| Get your original text back | App icon → *Copy my original text* |
+| Change the output language, turn on pasting, open at login | App icon |
 
-It also works from a terminal:
+The app icon is in the menu bar on a Mac and next to the clock on Windows.
+
+On a Mac it also works from a terminal:
 
 ```bash
 echo "make me a todo app but nice" | ~/Applications/PromptUntangler.app/Contents/MacOS/PromptUntangler --fix
@@ -99,15 +111,17 @@ Know someone who types prompts in a hurry? Send them the video, or share it on [
 
 ## Good to know
 
-- It is Mac only for now, and drafts are limited to 20,000 characters.
-- Automatic pasting needs the macOS Accessibility permission. This part is new and has had little testing. In a terminal it pastes only into a Claude Code window. After a rebuild, macOS may ask for the permission again.
-- If another app already uses ⌃⌥D, call Prompt Untangler from the menu bar icon.
-- **To update:** quit Prompt Untangler from its menu, then run `git pull && ./build.sh` and open it again.
-- **To uninstall:** quit it and move `~/Applications/PromptUntangler.app` to the Trash.
+- Drafts are limited to 20,000 characters.
+- The Windows version is new. It is tested automatically on a Windows server, with a stand-in for Claude, and has had little use on everyday PCs. If something is off, please open an issue.
+- Automatic pasting is new too. In a terminal it pastes only into a Claude Code window. On a Mac it needs the Accessibility permission, and macOS may ask again after a rebuild.
+- If another app already uses the shortcut, call Prompt Untangler from its icon.
+- **To update on a Mac:** quit Prompt Untangler from its menu, then run `git pull && ./build.sh` and open it again.
+- **To update on Windows:** quit it, then replace the exe with the new one.
+- **To uninstall:** turn off *Open at login*, quit it, and delete `~/Applications/PromptUntangler.app` or the exe. On Windows, also delete `%LOCALAPPDATA%\PromptUntangler`.
 
 ## Make it better
 
-The writing rules live in one file, [`Sources/Rules.swift`](Sources/Rules.swift). To see where they fall short, let a second Claude pick a result apart:
+The writing rules live in one file, [`Sources/Rules.swift`](Sources/Rules.swift), shared by both versions. To see where they fall short, build the Mac app and let a second Claude pick a result apart:
 
 ```bash
 python3 tools/critic.py "your rough prompt"

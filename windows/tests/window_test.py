@@ -1,5 +1,5 @@
 """Drives the real app on a real Windows desktop: Notepad, the shortcut, the clipboard, the mouse.
-Usage: python window_test.py <PromptUntangler.exe> <folder for screenshots> <flow|limits|paste>   (needs pywin32 and pillow; takes over the desktop)"""
+Usage: python window_test.py <PromptUntangler.exe> <folder for screenshots> <flow|limits|paste|tray>   (needs pywin32, pillow and pywinauto; takes over the desktop)"""
 import ctypes, json, os, subprocess, sys, time
 import win32api, win32clipboard as cb, win32con, win32gui, win32process
 from PIL import ImageGrab
@@ -160,6 +160,34 @@ def paste():
 
     relaunch(Interface="az"); board(DRAFT); shortcut(); time.sleep(2.2); shot("b-az"); wait(lambda: board() == result, 12)
 
-{"flow": flow, "limits": limits, "paste": paste}[PART]()
+def tray():
+    """The icon next to the clock and its menu, found the way a screen reader finds them."""
+    global p
+    from pywinauto import Desktop
+    settings(); p = start(); d = Desktop(backend="uia")
+    bar = d.window(class_name="Shell_TrayWnd")
+    def icon(where): return [b for b in where.descendants(control_type="Button") if "Prompt Untangler" in (b.window_text() or "")]
+    found = icon(bar)
+    if not found:
+        more = [b for b in bar.descendants(control_type="Button") if "hidden icons" in (b.window_text() or "").lower()]
+        print("INFO  behind the arrow:", bool(more))
+        if more: more[0].click_input(); time.sleep(1.5); shot("t-overflow")
+        for w in d.windows():
+            if "overflow" in (w.window_text() + w.class_name()).lower(): found += icon(w)
+    check("icon next to the clock", bool(found))
+    if not found: return
+    for n, how in enumerate(("left", "right")):
+        found[0].click_input(button=how); time.sleep(1); shot(f"t-menu-{how}")
+        items = [m.window_text() for w in d.windows(process=p.pid) for m in w.descendants(control_type="MenuItem")]
+        check(f"{how} click opens the menu", "Fix what I copied" in items and "Quit" in items, items)
+        if how == "left": keys(win32con.VK_ESCAPE); time.sleep(0.5); found = found if found[0].is_visible() else found
+    for w in d.windows(process=p.pid):
+        for m in w.descendants(control_type="MenuItem"):
+            if m.window_text() == "Quit": m.click_input(); break
+    try: p.wait(8); gone = True
+    except subprocess.TimeoutExpired: gone = False
+    check("Quit quits", gone)
+
+{"tray": tray, "flow": flow, "limits": limits, "paste": paste}[PART]()
 p.kill(); time.sleep(2); check("no Claude left running", processes("python.exe") <= 2, processes("python.exe"))
 print("\nFAILED: " + ", ".join(failed) if failed else "\nall passed"); sys.exit(bool(failed))

@@ -110,7 +110,7 @@ public sealed class Strip : Window
             _ => Text.L("Alınmadı", "That didn't work"),
         };
         buttons.Children.Clear();
-        if (Busy) Add("\uE71A", Text.L("Dayandır", "Stop"), Raw, () => Stop?.Invoke());
+        if (Busy) Add(Square, Text.L("Dayandır", "Stop"), Raw, () => Stop?.Invoke());
         if (Phase == Phase.Stopped) Add("\uE72C", Text.L("Yenidən başla", "Start again"), Clean, () => Retry?.Invoke());
         if (!Busy && Shown.Length > 0) Add(copied ? "\uE8FB" : "\uE8C8", Text.L("Kopyala", "Copy"), Clean, () => Copy?.Invoke());
         if (Shown.Length > 0) Add(Open ? "\uE70E" : "\uE70D", Open ? Text.L("Yığ", "Collapse") : Text.L("Genişləndir", "Expand"), Paper, Toggle);
@@ -151,9 +151,14 @@ public sealed class Strip : Window
         return "…" + s[^low..];
     }
 
+    private const string Square = "stop";
     private void Add(string glyph, string name, Color color, Action action)
     {
-        var face = new Border { Width = 30, Height = 30, CornerRadius = new(15), Background = Fill(Paper, 0.08), Child = new TextBlock { Text = glyph, FontFamily = new("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = 12.5, Foreground = Fill(color, 0.95), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
+        FrameworkElement sign = glyph == Square // the icon font only has a hollow one
+            ? new Border { Width = 11, Height = 11, CornerRadius = new(2), Background = Fill(color, 1) }
+            : new TextBlock { Text = glyph, FontFamily = new("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = 12.5, Foreground = Fill(color, 0.95) };
+        sign.HorizontalAlignment = HorizontalAlignment.Center; sign.VerticalAlignment = VerticalAlignment.Center;
+        var face = new Border { Width = 30, Height = 30, CornerRadius = new(15), Background = Fill(Paper, 0.08), Child = sign };
         var b = new Border { Width = 34, Height = 44, Background = Brushes.Transparent, Child = face, ToolTip = name, Cursor = Cursors.Hand };
         var button = new Button { Content = b, Focusable = false, Template = Bare };
         AutomationProperties.SetName(button, name);

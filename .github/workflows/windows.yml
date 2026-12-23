@@ -2,6 +2,8 @@ name: Windows
 
 on:
   push:
+    branches: ["**"]
+    tags: ["v*"]
     paths: ["windows/**", "Sources/Rules.swift", ".github/workflows/windows.yml"]
   workflow_dispatch:
 
@@ -48,17 +50,33 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [flow, limits, paste]
+        part: [flow, limits, paste, tray]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: PromptUntangler-windows-x64 }
       - shell: pwsh
         run: |
-          pip install -q pywin32 pillow
+          pip install -q pywin32 pillow pywinauto
           python -X utf8 windows/tests/window_test.py PromptUntangler.exe shots ${{ matrix.part }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: screenshots-${{ matrix.part }}
           path: shots
+
+  release:
+    # Only for a version tag, and only once everything above has passed.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build, claude, desktop]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: PromptUntangler-windows-x64 }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum PromptUntangler.exe
+          gh release create "$GITHUB_REF_NAME" PromptUntangler.exe --repo "$GITHUB_REPOSITORY" --generate-notes
