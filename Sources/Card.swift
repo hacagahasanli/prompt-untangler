@@ -126,7 +126,7 @@ struct Card: View {
         }
     }
 
-    // MARK: Yumaq and its thread
+    // MARK: the mascot and its thread
 
     /// The only thing that moves every frame: one small drawing, no text, no blur.
     private var figure: some View {
@@ -135,7 +135,7 @@ struct Card: View {
         }.accessibilityHidden(true)
     }
 
-    private var mood: Yumaq.Mood {
+    private var mood: Mascot.Mood {
         switch m.phase {
         case .thinking: return .curious
         case .writing: return .working
@@ -154,11 +154,11 @@ struct Card: View {
             c.y -= hop * 11 * (1 - since / 1.1)
         }
         // Its loose end runs under the words: wavy at first, a straight line when done.
-        let (red, green, blue) = Yumaq.rgb(mess)
+        let (red, green, blue) = Mascot.rgb(mess)
         let color = Color(.sRGB, red: Double(red), green: Double(green), blue: Double(blue), opacity: 0.75)
         let tail = looseEnd(to: size.width - 22, from: c.y + 14, mess: mess, time: time)
         g.stroke(tail, with: .color(color), style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
-        g.withCGContext { Yumaq.draw($0, center: c, radius: 21, mess: mess, mood: mood, time: time, up: -1, line: 2.4) }
+        g.withCGContext { Mascot.draw($0, center: c, radius: 21, mess: mess, mood: mood, time: time, up: -1, line: 2.4) }
     }
 
     private func looseEnd(to end: CGFloat, from startY: CGFloat, mess: CGFloat, time: CGFloat) -> Path {

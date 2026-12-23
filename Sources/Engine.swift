@@ -28,7 +28,7 @@ final class Worker: @unchecked Sendable { // shared state is guarded by `lock`
 
     init(language: String) throws {
         guard let bin = Self.binary else { throw Failure(L("Claude Code tapılmadı (claude əmri).", "Claude Code was not found (the claude command).")) }
-        let dir = home + "/Library/Application Support/Duzelt"
+        let dir = home + "/Library/Application Support/PromptUntangler"
         try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
         process.executableURL = URL(fileURLWithPath: bin)
         process.currentDirectoryURL = URL(fileURLWithPath: dir)

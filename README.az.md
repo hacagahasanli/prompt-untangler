@@ -1,8 +1,8 @@
-# Düzəlt
+# Prompt Untangler
 
 [English](README.md) · **Azərbaycanca**
 
-[![Qarışıq mətn kopyalanır, Düzəlt onu aydın prompta çevirir](docs/demo.gif)](https://hacagahasanli.github.io/duzelt/)
+[![Qarışıq mətn kopyalanır, Prompt Untangler onu aydın prompta çevirir](docs/demo.gif)](https://hacagahasanli.github.io/prompt-untangler/)
 
 Kopyaladığın qarışıq mətni master prompt-a çevirən Mac app-ı.
 
@@ -15,10 +15,10 @@ Kopyaladığın qarışıq mətni master prompt-a çevirən Mac app-ı.
 macOS 13+, Xcode Command Line Tools və giriş edilmiş [Claude Code](https://code.claude.com/docs/en/setup) lazımdır.
 
 ```bash
-git clone https://github.com/hacagahasanli/duzelt.git
-cd duzelt
+git clone https://github.com/hacagahasanli/prompt-untangler.git
+cd prompt-untangler
 ./build.sh
-open ~/Applications/Duzelt.app
+open ~/Applications/PromptUntangler.app
 ```
 
 ## Pəncərə
@@ -45,4 +45,4 @@ macOS bir dəfə Accessibility icazəsi istəyir. Terminalda yalnız Claude Code
 
 Qaydalar `Sources/Rules.swift` faylındadır. Tənqidçi app-ın içində deyil, ayrıca alətdir: `python3 tools/critic.py "qaralaman"` nəticəni sərt tənqid edir və hansı qaydanın çatmadığını deyir. Dəyişəndən sonra app-dan çıx və `./build.sh` işlət.
 
-Terminaldan: `pbpaste | ~/Applications/Duzelt.app/Contents/MacOS/Duzelt --fix`
+Terminaldan: `pbpaste | ~/Applications/PromptUntangler.app/Contents/MacOS/PromptUntangler --fix`

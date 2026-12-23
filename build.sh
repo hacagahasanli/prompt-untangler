@@ -1,25 +1,25 @@
 #!/bin/zsh
-# Builds build/Duzelt.app and copies it into ~/Applications (or the folder given as the first argument).
+# Builds build/PromptUntangler.app and copies it into ~/Applications (or the folder given as the first argument).
 # Quit the running app first; files are overwritten in place, nothing is deleted.
 set -e
 cd "${0:A:h}"
 command -v swiftc >/dev/null || { echo "Xcode Command Line Tools are missing. Run: xcode-select --install"; exit 1; }
-command -v claude >/dev/null || echo "Note: the claude command was not found. Install Claude Code and sign in before using Duzelt."
-app=build/Duzelt.app
+command -v claude >/dev/null || echo "Note: the claude command was not found. Install Claude Code and sign in before using Prompt Untangler."
+app=build/PromptUntangler.app
 mkdir -p $app/Contents/MacOS $app/Contents/Resources build/icon.iconset
 if [[ ! -f $app/Contents/Resources/icon.icns || tools/main.swift -nt $app/Contents/Resources/icon.icns || Sources/Mascot.swift -nt $app/Contents/Resources/icon.icns ]]; then
   swiftc Sources/Mascot.swift tools/main.swift -o build/icon && build/icon build/icon.iconset
   iconutil -c icns build/icon.iconset -o $app/Contents/Resources/icon.icns
 fi
-swiftc -swift-version 5 -O -target $(uname -m)-apple-macosx13.0 Sources/*.swift -o $app/Contents/MacOS/Duzelt
+swiftc -swift-version 5 -O -target $(uname -m)-apple-macosx13.0 Sources/*.swift -o $app/Contents/MacOS/PromptUntangler
 cat > $app/Contents/Info.plist <<P
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-<key>CFBundleIdentifier</key><string>local.duzelt</string>
-<key>CFBundleName</key><string>Duzelt</string>
-<key>CFBundleDisplayName</key><string>Düzəlt</string>
-<key>CFBundleExecutable</key><string>Duzelt</string>
+<key>CFBundleIdentifier</key><string>io.github.hacagahasanli.prompt-untangler</string>
+<key>CFBundleName</key><string>Prompt Untangler</string>
+<key>CFBundleDisplayName</key><string>Prompt Untangler</string>
+<key>CFBundleExecutable</key><string>PromptUntangler</string>
 <key>CFBundleIconFile</key><string>icon</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>1.0</string>
@@ -30,5 +30,5 @@ P
 codesign --force --sign - $app 2>/dev/null
 dest="${1:-$HOME/Applications}"
 mkdir -p "$dest"
-ditto $app "$dest/Duzelt.app"
-echo "$dest/Duzelt.app"
+ditto $app "$dest/PromptUntangler.app"
+echo "$dest/PromptUntangler.app"

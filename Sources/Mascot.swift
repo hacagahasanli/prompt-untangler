@@ -1,8 +1,8 @@
 import CoreGraphics
 import Foundation
 
-/// Yumaq: a loop of thread with eyes. Tangled while the thought is rough, a clean ring once it is clear.
-enum Yumaq {
+/// A loop of thread with eyes. Tangled while the thought is rough, a clean ring once it is clear.
+enum Mascot {
     enum Mood { case curious, working, happy, asleep, worried }
 
     /// mess 1 = tangle, 0 = ring. Three turns of the same thread that fall into one another as it clears up.

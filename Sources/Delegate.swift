@@ -14,7 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var lastDraft = "", lastResult = ""
     private let paster = Paster()
     // Tests use a private pasteboard so they never touch what the user has copied.
-    private let board = ProcessInfo.processInfo.environment["DUZELT_BOARD"].map { NSPasteboard(name: .init($0)) } ?? .general
+    private let board = ProcessInfo.processInfo.environment["UNTANGLER_BOARD"].map { NSPasteboard(name: .init($0)) } ?? .general
 
     func applicationDidFinishLaunching(_ n: Notification) {
         buildPanel(); buildMenu(); registerHotKey()
@@ -136,11 +136,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         let icon = NSImage(size: .init(width: 20, height: 18), flipped: false) { _ in
             let g = NSGraphicsContext.current!.cgContext, c = CGPoint(x: 10, y: 9)
-            g.addPath(Yumaq.thread(center: c, radius: 7.2, mess: 0.45, time: 1)); g.setLineWidth(1.1); g.strokePath()
+            g.addPath(Mascot.thread(center: c, radius: 7.2, mess: 0.45, time: 1)); g.setLineWidth(1.1); g.strokePath()
             for x in [7.6, 12.4] { g.fillEllipse(in: .init(x: x - 1.2, y: 7.8, width: 2.4, height: 3)) }
             return true
         }
-        icon.isTemplate = true; icon.accessibilityDescription = "Düzəlt"
+        icon.isTemplate = true; icon.accessibilityDescription = "Prompt Untangler"
         status.button?.image = icon
         let menu = NSMenu(); menu.delegate = self; status.menu = menu
     }

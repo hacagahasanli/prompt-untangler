@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""The critic: a separate Opus that attacks what Duzelt writes, so Sources/Rules.swift can be improved.
+"""The critic: a separate Opus that attacks what Prompt Untangler writes, so Sources/Rules.swift can be improved.
 Not part of the app. Usage: python3 tools/critic.py            (built-in drafts)
                             python3 tools/critic.py "my draft"  (one or more of your own)"""
 import concurrent.futures as cf, json, os, subprocess, sys, time
 
-APP = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../build/Duzelt.app/Contents/MacOS/Duzelt")
+APP = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../build/PromptUntangler.app/Contents/MacOS/PromptUntangler")
 DRAFTS = sys.argv[1:] or [
     "mene bir oyun duzelt cox maraqli olsun telefonda oynanilsin",
     "mene bir mobil app lazimdi musteriler ucun usta tapmaq olsun santexnik elektrik filan bolt kimi tez cagirilsin birde ustalarin reytinqi olsun",
