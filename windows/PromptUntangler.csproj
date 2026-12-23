@@ -27,6 +27,7 @@
   <ItemGroup>
     <Compile Include="*.cs" />
     <EmbeddedResource Include="../Sources/Rules.swift" LogicalName="Rules.swift" />
+    <Using Include="System.IO" />
     <!-- WinForms is here for the tray icon only. -->
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />

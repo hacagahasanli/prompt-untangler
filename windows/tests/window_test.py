@@ -1,9 +1,10 @@
 """Drives the real app on a real Windows desktop: Notepad, the shortcut, the clipboard, the mouse.
-Usage: python window_test.py <PromptUntangler.exe> <folder for screenshots>   (needs pywin32 and pillow; takes over the desktop)"""
+Usage: python window_test.py <PromptUntangler.exe> <folder for screenshots> <flow|limits|paste>   (needs pywin32 and pillow; takes over the desktop)"""
 import ctypes, json, os, subprocess, sys, time
 import win32api, win32clipboard as cb, win32con, win32gui, win32process
 from PIL import ImageGrab
 
+PART = sys.argv[3]
 EXE, OUT = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(os.environ["LOCALAPPDATA"], "PromptUntangler")
@@ -79,72 +80,86 @@ win32gui.SetWindowPos(pad, 0, 60, 330, 900, 400, 0)
 focus()
 check("Notepad is in front", win32gui.GetForegroundWindow() == pad, win32gui.GetWindowText(win32gui.GetForegroundWindow()))
 
-# First start
-settings(Greeted=False)
-board("hello"); p = start()
-check("first start says hello", strip() is not None); shot("0-hello")
-away(); wait(lambda: not strip(), 12); check("hello leaves by itself", not strip())
-
-# The main flow, from a real copy in Notepad
-board(DRAFT); focus(); keys(CTRL, ord("V")); time.sleep(0.3); keys(CTRL, ord("A")); board(""); keys(CTRL, ord("C")); time.sleep(0.4)
-check("draft copied from Notepad", board() == DRAFT, board())
-away(); shortcut()
-check("shortcut opens the strip", wait(strip, 2)); time.sleep(0.6); shot("1-thinking")
-check("Notepad keeps the focus", win32gui.GetForegroundWindow() == pad)
-l, t, r, b = win32gui.GetWindowRect(strip()); w = win32api.GetSystemMetrics(0)
-check("top centre", t == 0 and abs((l + r) / 2 - w / 2) <= 1, (l, t, r, b, w))
-time.sleep(1.8); shot("2-writing"); check("clipboard untouched while writing", board() == DRAFT)
-check("result on the clipboard", wait(lambda: board().startswith("Build a landing page"), 12), board()[:60])
-time.sleep(1.5); shot("3-done"); result = board()
-check("letters and line breaks survive", "ə ı ş ğ ✓\r\n\r\nDesign:" in result, repr(result[70:130]))
-check("secret put back", "ghp_abcdefghijklmnopqrstuv123456" in result and "⟦" not in result)
-with open(os.path.join(os.environ["TEMP"], "fake-claude.json"), encoding="utf-8") as f: sent = json.load(f)
-check("secret never sent", "ghp_" not in sent["draft"] and "⟦1⟧" in sent["draft"])
-a = sent["args"]; check("empty options reach Claude", a[a.index("--tools") + 1] == "" and a[a.index("--setting-sources") + 1] == "" and "claude-opus-5-6" in a, a)
-check("Notepad still has the focus", win32gui.GetForegroundWindow() == pad)
-
-click(300, 30); time.sleep(0.6); away(); time.sleep(0.4); shot("4-open")
-check("click opens the full text", lit(60, 300) != lit(4, 300) and max(lit(50, 390)) < 60, (lit(60, 300), lit(50, 390)))
-time.sleep(9); check("open text stays", strip() is not None)
-check("clicking the strip leaves focus alone", win32gui.GetForegroundWindow() == pad)
-click(300, 30); time.sleep(0.3)
-board("other"); click(478, 33); time.sleep(0.5); check("copy button", board() == result, board()[:40]); shot("5-copied")
-click(546, 33); check("close button", wait(lambda: not strip(), 2))
-shortcut(); time.sleep(0.8); check("own result is shown, not rewritten", strip() is not None and board() == result); shot("6-again")
-shortcut(); check("and closed on the next press", wait(lambda: not strip(), 2))
-
-# Stop, retry
-board(DRAFT); shortcut(); time.sleep(2.2); click(512, 33); time.sleep(0.5); shot("7-stopped"); time.sleep(4)
-check("stop button keeps the draft", board() == DRAFT, board()[:40])
-wait(lambda: not strip(), 10); shortcut(); time.sleep(2); shortcut(); time.sleep(5); check("shortcut stops too", board() == DRAFT)
-
-# Things that must be left alone
-wait(lambda: not strip(), 12); board("hunter2hunter2", "ExcludeClipboardContentFromMonitorProcessing"); shortcut(); time.sleep(0.8); shot("8-password")
-time.sleep(4); check("marked passwords are not read", board() == "hunter2hunter2")
-board(DRAFT); shortcut(); time.sleep(2); board("newer copy"); time.sleep(6); check("newer copy is kept", board() == "newer copy", board()[:40]); shot("9-newer")
-wait(lambda: not strip(), 14)
-board(DRAFT); subprocess.run([EXE], env=env, timeout=20); check("opening the app again works as the shortcut", wait(lambda: board() == result, 14)); check("only one copy runs", processes("PromptUntangler.exe") == 1)
-
-# Cost of the animation
-import win32pdh
-time.sleep(1); h = win32api.OpenProcess(win32con.PROCESS_QUERY_INFORMATION, False, p.pid)
-def cpu(): t = win32process.GetProcessTimes(h); return (t["KernelTime"] + t["UserTime"]) / 1e7
-wait(lambda: not strip(), 14); time.sleep(1); c = cpu(); time.sleep(3); print(f"INFO  idle {100 * (cpu() - c) / 3:.1f} % of one core")
-board(DRAFT); shortcut(); time.sleep(1.5); c = cpu(); time.sleep(2.5); print(f"INFO  writing {100 * (cpu() - c) / 2.5:.1f} % of one core")
-wait(lambda: board() == result, 12); wait(lambda: not strip(), 14)
-
-# Paste, then paste and send; and neither when the user has moved on
 def text():
     keys(CTRL, ord("A")); board(""); keys(CTRL, ord("C")); time.sleep(0.4); return board()
 def relaunch(**k):
     global p
     p.kill(); p.wait(); time.sleep(1.5); settings(**k); p = start()
 def draft_in_pad(): focus(); keys(CTRL, ord("A")); board(DRAFT); keys(CTRL, ord("V")); time.sleep(0.2); keys(CTRL, ord("A")); keys(CTRL, ord("C")); time.sleep(0.4)
-relaunch(Paste=True); check("nothing left of the old run", processes("python.exe") <= 3, processes("python.exe"))
-draft_in_pad(); away(); shortcut(); wait(lambda: board() == result, 12); time.sleep(1); shot("a-pasted"); check("pasted over the draft", text().strip() == result.strip(), text()[:60])
-wait(lambda: not strip(), 14); draft_in_pad(); shortcut(); time.sleep(2.5); keys(win32con.VK_END); keys(ord("X")); wait(lambda: board() == result, 12); time.sleep(1); got = text(); check("not pasted once the user types", got.lower() == DRAFT.lower() + "x", got[:140])
-relaunch(Paste=True, Send=True); draft_in_pad(); shortcut(); wait(lambda: board() == result, 12); time.sleep(1.6); got = text(); check("then Enter", got.startswith(result) and got.endswith("\r\n"), repr(got[-30:]))
 
-relaunch(Interface="az"); board(DRAFT); shortcut(); time.sleep(2.2); shot("b-az"); wait(lambda: board() == result, 12)
+def flow():
+    global p, result
+    # First start
+    settings(Greeted=False)
+    board("hello"); p = start()
+    check("first start says hello", strip() is not None); shot("0-hello")
+    away(); wait(lambda: not strip(), 12); check("hello leaves by itself", not strip())
+
+    # The main flow, from a real copy in Notepad
+    board(DRAFT); focus(); keys(CTRL, ord("V")); time.sleep(0.3); keys(CTRL, ord("A")); board(""); keys(CTRL, ord("C")); time.sleep(0.4)
+    check("draft copied from Notepad", board() == DRAFT, board())
+    away(); shortcut()
+    check("shortcut opens the strip", wait(strip, 2)); time.sleep(0.6); shot("1-thinking")
+    check("Notepad keeps the focus", win32gui.GetForegroundWindow() == pad)
+    l, t, r, b = win32gui.GetWindowRect(strip()); w = win32api.GetSystemMetrics(0)
+    check("top centre", t == 0 and abs((l + r) / 2 - w / 2) <= 1, (l, t, r, b, w))
+    time.sleep(1.8); shot("2-writing"); check("clipboard untouched while writing", board() == DRAFT)
+    check("result on the clipboard", wait(lambda: board().startswith("Build a landing page"), 12), board()[:60])
+    time.sleep(1.5); shot("3-done"); result = board()
+    check("letters and line breaks survive", "ə ı ş ğ ✓\r\n\r\nDesign:" in result, repr(result[70:130]))
+    check("secret put back", "ghp_abcdefghijklmnopqrstuv123456" in result and "⟦" not in result)
+    with open(os.path.join(os.environ["TEMP"], "fake-claude.json"), encoding="utf-8") as f: sent = json.load(f)
+    check("secret never sent", "ghp_" not in sent["draft"] and "⟦1⟧" in sent["draft"])
+    a = sent["args"]; check("empty options reach Claude", a[a.index("--tools") + 1] == "" and a[a.index("--setting-sources") + 1] == "" and "claude-opus-5-6" in a, a)
+    check("Notepad still has the focus", win32gui.GetForegroundWindow() == pad)
+
+    click(300, 30); time.sleep(0.6); away(); time.sleep(0.4); shot("4-open")
+    check("click opens the full text", lit(60, 300) != lit(4, 300) and max(lit(50, 390)) < 60, (lit(60, 300), lit(50, 390)))
+    time.sleep(9); check("open text stays", strip() is not None)
+    check("clicking the strip leaves focus alone", win32gui.GetForegroundWindow() == pad)
+    click(300, 30); time.sleep(0.3)
+    board("other"); click(478, 33); time.sleep(0.5); check("copy button", board() == result, board()[:40]); shot("5-copied")
+    click(546, 33); check("close button", wait(lambda: not strip(), 2))
+    shortcut(); time.sleep(0.8); check("own result is shown, not rewritten", strip() is not None and board() == result); shot("6-again")
+    shortcut(); check("and closed on the next press", wait(lambda: not strip(), 2))
+
+def limits():
+    global p, result
+    settings(); p = start()
+    board(DRAFT); shortcut(); wait(lambda: board() != DRAFT, 14); result = board(); shortcut(); wait(lambda: not strip(), 3)
+
+    # Stop, retry
+    board(DRAFT); shortcut(); time.sleep(2.2); click(512, 33); time.sleep(0.5); shot("7-stopped"); time.sleep(4)
+    check("stop button keeps the draft", board() == DRAFT, board()[:40])
+    wait(lambda: not strip(), 10); shortcut(); time.sleep(2); shortcut(); time.sleep(5); check("shortcut stops too", board() == DRAFT)
+
+    # Things that must be left alone
+    wait(lambda: not strip(), 12); board("hunter2hunter2", "ExcludeClipboardContentFromMonitorProcessing"); shortcut(); time.sleep(0.8); shot("8-password")
+    time.sleep(4); check("marked passwords are not read", board() == "hunter2hunter2")
+    board(DRAFT); shortcut(); time.sleep(2); board("newer copy"); time.sleep(6); check("newer copy is kept", board() == "newer copy", board()[:40]); shot("9-newer")
+    wait(lambda: not strip(), 14)
+    board(DRAFT); subprocess.run([EXE], env=env, timeout=20); check("opening the app again works as the shortcut", wait(lambda: board() == result, 14)); check("only one copy runs", processes("PromptUntangler.exe") == 1)
+
+    # Cost of the animation
+    time.sleep(1); h = win32api.OpenProcess(win32con.PROCESS_QUERY_INFORMATION, False, p.pid)
+    def cpu(): t = win32process.GetProcessTimes(h); return (t["KernelTime"] + t["UserTime"]) / 1e7
+    wait(lambda: not strip(), 14); time.sleep(1); c = cpu(); time.sleep(3); print(f"INFO  idle {100 * (cpu() - c) / 3:.1f} % of one core")
+    board(DRAFT); shortcut(); time.sleep(1.5); c = cpu(); time.sleep(2.5); print(f"INFO  writing {100 * (cpu() - c) / 2.5:.1f} % of one core")
+    wait(lambda: board() == result, 12); wait(lambda: not strip(), 14)
+
+def paste():
+    global p, result
+    settings(); p = start()
+    board(DRAFT); shortcut(); wait(lambda: board() != DRAFT, 14); result = board()
+
+    # Paste, then paste and send; and neither when the user has moved on
+    relaunch(Paste=True); check("nothing left of the old run", processes("python.exe") <= 3, processes("python.exe"))
+    draft_in_pad(); away(); shortcut(); wait(lambda: board() == result, 12); time.sleep(1); shot("a-pasted"); check("pasted over the draft", text().strip() == result.strip(), text()[:60])
+    wait(lambda: not strip(), 14); draft_in_pad(); shortcut(); time.sleep(2.5); keys(win32con.VK_END); keys(ord("X")); wait(lambda: board() == result, 12); time.sleep(1); got = text(); check("not pasted once the user types", got.lower() == DRAFT.lower() + "x", got[:140])
+    relaunch(Paste=True, Send=True); draft_in_pad(); shortcut(); wait(lambda: board() == result, 12); time.sleep(1.6); got = text(); check("then Enter", got.startswith(result) and got.endswith("\r\n"), repr(got[-30:]))
+
+    relaunch(Interface="az"); board(DRAFT); shortcut(); time.sleep(2.2); shot("b-az"); wait(lambda: board() == result, 12)
+
+{"flow": flow, "limits": limits, "paste": paste}[PART]()
 p.kill(); time.sleep(2); check("no Claude left running", processes("python.exe") <= 2, processes("python.exe"))
 print("\nFAILED: " + ", ".join(failed) if failed else "\nall passed"); sys.exit(bool(failed))
