@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="media/icon.png" width="96" alt="Düzəlt icon: a ball of tangled thread with two eyes">
+<img src="docs/icon.png" width="96" alt="Düzəlt icon: a ball of tangled thread with two eyes">
 
 # Düzəlt
 
@@ -9,7 +9,7 @@
 A tiny Mac menu bar app that turns your rough notes into a prompt an AI assistant can act on.<br>
 It works with any app you can copy from, and runs on the Claude Code login you already have.
 
-<a href="media/demo.mp4"><img src="media/demo.gif" width="100%" alt="A misspelled one-line request for a coffee shop page is copied. Düzəlt drops down from the top of the screen, untangles it, and a clear, structured prompt is pasted in its place."></a>
+<a href="https://hacagahasanli.github.io/duzelt/"><img src="docs/demo.gif" width="100%" alt="A misspelled one-line request for a coffee shop page is copied. Düzəlt drops down from the top of the screen, untangles it, and a clear, structured prompt is pasted in its place."></a>
 
 <sub>The Düzəlt window is a real run at real speed; the text box around it is an illustration. Click for the full-quality video.</sub>
 
@@ -83,13 +83,13 @@ echo "make me a todo app but nice" | ~/Applications/Duzelt.app/Contents/MacOS/Du
 
 ## Videos
 
-**[▶ Watch the demo (13 seconds)](media/demo.mp4)** · [Download it](https://github.com/hacagahasanli/duzelt/raw/main/media/demo.mp4)
+**[▶ Watch the demo (13 seconds)](https://hacagahasanli.github.io/duzelt/)** · [Download it](https://github.com/hacagahasanli/duzelt/raw/main/docs/demo.mp4)
 
 <!-- VIDEOS: add new ones here, one line each:
 **[▶ Title (length)](https://youtu.be/...)**
 -->
 
-Know someone who types prompts in a hurry? Send them the video, or share it on [X](https://twitter.com/intent/tweet?text=Copy%20a%20messy%20prompt%2C%20press%20a%20shortcut%2C%20paste%20a%20clear%20one.&url=https%3A%2F%2Fgithub.com%2Fhacagahasanli%2Fduzelt) or [LinkedIn](https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fgithub.com%2Fhacagahasanli%2Fduzelt).
+Know someone who types prompts in a hurry? Send them the video, or share it on [X](https://twitter.com/intent/tweet?text=Copy%20a%20messy%20prompt%2C%20press%20a%20shortcut%2C%20paste%20a%20clear%20one.&url=https%3A%2F%2Fhacagahasanli.github.io%2Fduzelt%2F) or [LinkedIn](https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fhacagahasanli.github.io%2Fduzelt%2F).
 
 ## Privacy
 

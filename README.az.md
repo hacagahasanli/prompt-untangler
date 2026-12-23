@@ -2,7 +2,7 @@
 
 [English](README.md) · **Azərbaycanca**
 
-![Qarışıq mətn kopyalanır, Düzəlt onu aydın prompta çevirir](media/demo.gif)
+[![Qarışıq mətn kopyalanır, Düzəlt onu aydın prompta çevirir](docs/demo.gif)](https://hacagahasanli.github.io/duzelt/)
 
 Kopyaladığın qarışıq mətni master prompt-a çevirən Mac app-ı.
 
