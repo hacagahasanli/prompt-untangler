@@ -35,6 +35,7 @@ You paste this (shortened, from the run in the video):
 
 - **Finds the goal behind the draft.** It writes down what a good result looks like, how it should arrive and how to check it. Big ideas get a full prompt; a short question stays a short question.
 - **Stays out of your way.** A thin strip hangs from the top centre of the screen and never takes focus, so you can keep typing underneath.
+- **Always there, as small as you like.** It stays at the top on every Mac Space, Windows desktop and full-screen app. Shrink it and only a tiny ball of thread is left at the top edge: in the menu bar on a Mac, hugging the camera notch if you have one.
 - **Shows its work.** A small ball of thread untangles as your prompt takes shape. Click the text to read all of it, or press stop at any time; your original stays on the clipboard.
 - **Writes in your language, or in English.** Write the draft in whatever language you think in, and choose the output in the menu.
 - **Keeps the exact bits exact.** Code blocks and pasted blocks go back untouched. If a link or an @mention gets lost, it tries once more, then leaves your text alone.
@@ -55,7 +56,7 @@ cd prompt-untangler
 open ~/Applications/PromptUntangler.app
 ```
 
-A ball of thread appears in your menu bar. The app is compiled on your own Mac and copied to `~/Applications`.
+A ball of thread appears at the top of your screen, and a second one among your menu bar icons opens the menu. The app is compiled on your own Mac and copied to `~/Applications`.
 
 ### Windows
 
@@ -79,8 +80,10 @@ Rather build it yourself? With the [.NET 10 SDK](https://dotnet.microsoft.com/do
 | --- | --- |
 | Stop | Press the shortcut again, or the ■ button |
 | Read the whole prompt | Click the text or ⌄ |
+| Make it small, or bring it back | Press –, or click the small ball. It remembers the size |
 | Start again after stopping | Press ↻ |
 | Get your original text back | App icon → *Copy my original text* |
+| Show it only while it works | App icon → turn off *Always keep at the top* |
 | Change the output language, turn on pasting, open at login | App icon |
 
 The app icon is in the menu bar on a Mac and next to the clock on Windows.

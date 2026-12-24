@@ -31,13 +31,14 @@ Qısayollar: **Ctrl+C**, **Ctrl+Alt+D**, **Ctrl+V**.
 
 ## Pəncərə
 
-Zolaq ekranın yuxarısında, ortada açılır və fokusu götürmür, ona görə altında işləməyə davam edə bilərsən.
+Zolaq ekranın yuxarısında, ortada açılır və fokusu götürmür, ona görə altında işləməyə davam edə bilərsən. Səhifələr (Spaces), virtual masaüstülər və tam ekranlı app-lar arasında keçəndə də yerində qalır.
 
 - **Mətnə və ya ⌄ düyməsinə klik**: tam mətni açır, yenidən klik yığır.
 - **■ və ya ⌃⌥D**: dayandırır. Kopyaladığın mətn yerində qalır, ↻ yenidən başladır.
+- **– düyməsi**: zolağı ən yuxarıdakı kiçik fiqura yığır, fiqura klik geri açır. Seçdiyin ölçü yadda qalır.
 - **Kopyala düyməsi**: göstərilən mətni yenidən kopyalayır.
 
-Menyuda: nəticənin dili, "Hazır olanda özü yapışdırsın", "Sonra özü göndərsin", "Mac açılanda başlasın".
+İnterfeys ingiliscədir, nəticə isə qaralamanın öz dilində gəlir. Menyuda: nəticənin dili, *Paste it for me when ready*, *Then send it (Enter)*, *Always keep at the top*, *Open at login*.
 
 ## Özü yapışdırsın
 
