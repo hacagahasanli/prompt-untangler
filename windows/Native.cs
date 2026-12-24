@@ -125,7 +125,7 @@ internal sealed class Paster
         Forget();
         if (!Settings.Current.Paste || window == IntPtr.Zero) return "";
         if (touched || Native.GetForegroundWindow() != window || new[] { 0x10, 0x11, 0x12, 0x5B, 0x5C }.Any(Native.Down))
-            return Text.L("Hazırdır, sən işlədiyin üçün yapışdırmadım", "Ready. You were busy, so I didn't paste");
+            return "Ready. You were busy, so I didn't paste";
         var app = Native.ProcessName(window);
         var clear = 0;
         if (Terminals.Contains(app))
@@ -136,7 +136,7 @@ internal sealed class Paster
         }
         var target = window;
         _ = Send();
-        return Settings.Current.Send ? Text.L("Yapışdırıb göndərdim", "Pasted and sent") : Text.L("Yapışdırdım, Enter səndədir", "Pasted. Enter is yours");
+        return Settings.Current.Send ? "Pasted and sent" : "Pasted. Enter is yours";
 
         async Task Send()
         {

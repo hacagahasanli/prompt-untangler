@@ -27,7 +27,7 @@ final class Worker: @unchecked Sendable { // shared state is guarded by `lock`
     }
 
     init(language: String) throws {
-        guard let bin = Self.binary else { throw Failure(L("Claude Code tapılmadı (claude əmri).", "Claude Code was not found (the claude command).")) }
+        guard let bin = Self.binary else { throw Failure("Claude Code was not found (the claude command).") }
         let dir = home + "/Library/Application Support/PromptUntangler"
         try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
         process.executableURL = URL(fileURLWithPath: bin)
@@ -42,7 +42,7 @@ final class Worker: @unchecked Sendable { // shared state is guarded by `lock`
         process.standardInput = input; process.standardOutput = output; process.standardError = FileHandle.nullDevice
         output.fileHandleForReading.readabilityHandler = { [weak self] h in
             let d = h.availableData
-            if d.isEmpty { h.readabilityHandler = nil; self?.finish(.failure(Failure(L("Claude cavab vermədən dayandı. Terminalda `claude` açıb girişi yoxla.", "Claude stopped without an answer. Run `claude` in a terminal and check that you are signed in.")))) } else { self?.feed(d) }
+            if d.isEmpty { h.readabilityHandler = nil; self?.finish(.failure(Failure("Claude stopped without an answer. Run `claude` in a terminal and check that you are signed in."))) } else { self?.feed(d) }
         }
         try process.run()
     }
@@ -51,8 +51,8 @@ final class Worker: @unchecked Sendable { // shared state is guarded by `lock`
         try await withCheckedThrowingContinuation { c in
             lock.lock(); self.onText = onText; onDone = { c.resume(with: $0) }; lock.unlock()
             var line = try! JSONSerialization.data(withJSONObject: ["type": "user", "message": ["role": "user", "content": message]]); line.append(10)
-            do { try input.fileHandleForWriting.write(contentsOf: line) } catch { finish(.failure(Failure(L("Claude prosesi bağlanıb, yenidən yoxla.", "The Claude process has closed, try again.")))) }
-            DispatchQueue.global().asyncAfter(deadline: .now() + 60) { [weak self] in self?.finish(.failure(Failure(L("Claude vaxtında cavab vermədi. İnterneti yoxla.", "Claude did not answer in time. Check your connection.")))) }
+            do { try input.fileHandleForWriting.write(contentsOf: line) } catch { finish(.failure(Failure("The Claude process has closed, try again."))) }
+            DispatchQueue.global().asyncAfter(deadline: .now() + 60) { [weak self] in self?.finish(.failure(Failure("Claude did not answer in time. Check your connection."))) }
         }
     }
 
@@ -73,7 +73,7 @@ final class Worker: @unchecked Sendable { // shared state is guarded by `lock`
                 if let t = ((j["event"] as? [String: Any])?["delta"] as? [String: Any])?["text"] as? String { text += t; onText?(text) }
             } else if j["type"] as? String == "result" {
                 let r = j["result"] as? String ?? ""
-                finish(j["is_error"] as? Bool == true || r.isEmpty ? .failure(Failure(L("Claude xətası: ", "Claude error: ") + (r.isEmpty ? L("boş cavab", "empty answer") : r))) : .success(r))
+                finish(j["is_error"] as? Bool == true || r.isEmpty ? .failure(Failure("Claude error: " + (r.isEmpty ? "empty answer" : r))) : .success(r))
             }
         }
     }
@@ -102,9 +102,9 @@ final class Engine {
     /// The draft becomes a master prompt.
     func write(_ text: String, onText: @escaping (String) -> Void = { _ in }) async throws -> String {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard text.count > 1 else { throw Failure(L("Mətn yoxdur.", "There is no text.")) }
+        guard text.count > 1 else { throw Failure("There is no text.") }
         let sealed = Shield.seal(text)
-        guard sealed.text.count <= 20_000 else { throw Failure(L("Mətn çox uzundur (20 000 simvoldan çox).", "The text is too long (over 20,000 characters).")) }
+        guard sealed.text.count <= 20_000 else { throw Failure("The text is too long (over 20,000 characters).") }
         var extra = ""
         for _ in 0..<2 {
             let worker: Worker
@@ -117,6 +117,6 @@ final class Engine {
             extra = "\n\nImportant: keep each of these exactly once: "
                 + (lost + sealed.parts.indices.map { "⟦\($0 + 1)⟧" }).joined(separator: ", ")
         }
-        throw Failure(L("Düzəliş link və ya kod itirdi, ona görə mətninə toxunmadım.", "The rewrite lost a link or some code, so I left your text alone."))
+        throw Failure("The rewrite lost a link or some code, so I left your text alone.")
     }
 }

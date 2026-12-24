@@ -11,12 +11,6 @@ namespace PromptUntangler;
 /// Mirrors Sources/Shield.swift and Sources/Engine.swift.
 public sealed class Failure(string message) : Exception(message);
 
-public static class Text
-{
-    public static bool Azerbaijani = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "az";
-    public static string L(string az, string en) => Azerbaijani ? az : en;
-}
-
 /// The prompt lives in one place, Sources/Rules.swift. It is embedded at build time and read from there.
 public static class Rules
 {
@@ -123,7 +117,7 @@ public sealed class Worker
 
     public Worker(string language)
     {
-        var bin = Find() ?? throw new Failure(Text.L("Claude Code tapılmadı (claude əmri).", "Claude Code was not found (the claude command)."));
+        var bin = Find() ?? throw new Failure("Claude Code was not found (the claude command).");
         Directory.CreateDirectory(Folder);
         // A file, because a command line that goes through claude.cmd cannot carry line breaks.
         var rules = Path.Combine(Folder, $"rules-{language}.txt");
@@ -157,9 +151,9 @@ public sealed class Worker
             await process.StandardInput.WriteAsync(JsonSerializer.Serialize(new { type = "user", message = new { role = "user", content = message } }) + "\n");
             await process.StandardInput.FlushAsync();
         }
-        catch (IOException) { done.TrySetException(new Failure(Text.L("Claude prosesi bağlanıb, yenidən yoxla.", "The Claude process has closed, try again."))); }
+        catch (IOException) { done.TrySetException(new Failure("The Claude process has closed, try again.")); }
         try { return await done.Task.WaitAsync(TimeSpan.FromSeconds(60)); }
-        catch (TimeoutException) { throw new Failure(Text.L("Claude vaxtında cavab vermədi. İnterneti yoxla.", "Claude did not answer in time. Check your connection.")); }
+        catch (TimeoutException) { throw new Failure("Claude did not answer in time. Check your connection."); }
         finally { this.onText = null; Stop(); }
     }
 
@@ -168,7 +162,7 @@ public sealed class Worker
     private async Task Read()
     {
         try { while (await process.StandardOutput.ReadLineAsync() is { } line) Feed(line); } catch (Exception e) when (e is IOException or ObjectDisposedException or InvalidOperationException) { }
-        done.TrySetException(new Failure(Text.L("Claude cavab vermədən dayandı. Terminalda `claude` açıb girişi yoxla.", "Claude stopped without an answer. Run `claude` in a terminal and check that you are signed in.")));
+        done.TrySetException(new Failure("Claude stopped without an answer. Run `claude` in a terminal and check that you are signed in."));
         _ = done.Task.Exception; // a spare that is never asked must not raise an unobserved error
     }
 
@@ -187,7 +181,7 @@ public sealed class Worker
             {
                 var r = j.TryGetProperty("result", out var v) ? v.GetString() ?? "" : "";
                 if (r.Length == 0 || (j.TryGetProperty("is_error", out var bad) && bad.ValueKind == JsonValueKind.True))
-                    done.TrySetException(new Failure(Text.L("Claude xətası: ", "Claude error: ") + (r.Length == 0 ? Text.L("boş cavab", "empty answer") : r)));
+                    done.TrySetException(new Failure("Claude error: " + (r.Length == 0 ? "empty answer" : r)));
                 else done.TrySetResult(r);
             }
         }
@@ -222,9 +216,9 @@ public sealed class Engine
     public async Task<string> Write(string draft, Action<string> onText, CancellationToken stop = default)
     {
         draft = draft.Replace("\r\n", "\n").Trim();
-        if (draft.Length < 2) throw new Failure(Text.L("Mətn yoxdur.", "There is no text."));
+        if (draft.Length < 2) throw new Failure("There is no text.");
         var hidden = Shield.Seal(draft);
-        if (hidden.Text.Length > 20_000) throw new Failure(Text.L("Mətn çox uzundur (20 000 simvoldan çox).", "The text is too long (over 20,000 characters)."));
+        if (hidden.Text.Length > 20_000) throw new Failure("The text is too long (over 20,000 characters).");
         var extra = "";
         for (var i = 0; i < 2; i++)
         {
@@ -240,6 +234,6 @@ public sealed class Engine
             if (lost.Count == 0 && Shield.Unseal(body, hidden) is { } whole) return whole;
             extra = "\n\nImportant: keep each of these exactly once: " + string.Join(", ", lost.Concat(hidden.Parts.Select((_, n) => $"⟦{n + 1}⟧")));
         }
-        throw new Failure(Text.L("Düzəliş link və ya kod itirdi, ona görə mətninə toxunmadım.", "The rewrite lost a link or some code, so I left your text alone."));
+        throw new Failure("The rewrite lost a link or some code, so I left your text alone.");
     }
 }

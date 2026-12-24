@@ -1,25 +1,62 @@
 import SwiftUI
 
-enum Phase: Equatable { case thinking, writing, done, stopped, failed(String) }
+enum Form { case hidden, mini, strip }
+enum Phase: Equatable { case idle, thinking, writing, done, stopped, failed(String) }
 
 final class CardModel: ObservableObject {
-    @Published var phase = Phase.thinking
+    @Published var phase = Phase.idle
     @Published var text = ""
     @Published var note = ""
     @Published var open = false
     @Published var copied = false
+    @Published var form = Form.hidden
+    /// Nothing new to say: the small size drops its word.
+    @Published var resting = true { didSet { if resting != oldValue { resized() } } }
+    /// The drawing moves only while something is happening. It can be on screen all day, so it must cost nothing at rest.
+    @Published private(set) var awake = false
+    @Published var gap: CGFloat = 0
+    var resized: () -> Void = {}
+    private var sleep: Timer?
     var hovering = false, started = Date(), changed = Date()
     private var mess: CGFloat = 1, last = Date()
 
     var busy: Bool { phase == .thinking || phase == .writing }
 
-    func begin() { phase = .thinking; text = ""; note = ""; copied = false; mess = 1; started = Date(); changed = started; last = started }
-    func enter(_ p: Phase) { phase = p; changed = Date() }
+    func begin() { phase = .thinking; text = ""; note = ""; copied = false; open = false; mess = 1; started = Date(); changed = started; last = started }
+    func enter(_ p: Phase) { phase = p; changed = Date(); resting = p == .idle; wake(); resized() }
+    func wake() {
+        sleep?.invalidate(); awake = true
+        if !busy { sleep = .scheduledTimer(withTimeInterval: 3, repeats: false) { _ in MainActor.assumeIsolated { self.awake = false } } }
+    }
+
+    /// One word for the small size.
+    var word: String {
+        if resting { return "" }
+        switch phase {
+        case .idle: return ""
+        case .thinking: return "Reading"
+        case .writing: return "Writing"
+        case .done: return note.hasPrefix("Pasted") ? "Pasted" : "Ready"
+        case .stopped: return "Stopped"
+        case .failed: return "Failed"
+        }
+    }
+    var wordWidth: CGFloat { word.isEmpty ? 0 : 62 }
+    var mood: Mascot.Mood {
+        switch phase {
+        case .idle, .thinking: return .curious
+        case .writing: return .working
+        case .done: return .happy
+        case .stopped: return .asleep
+        case .failed: return .worried
+        }
+    }
 
     /// The tangle clears as the prompt grows and is gone when it is finished.
     func tangle(_ now: Date) -> CGFloat {
         let goal: CGFloat
         switch phase {
+        case .idle: goal = 0.4
         case .thinking, .failed: goal = 1
         case .writing: goal = 0.2 + 0.8 * exp(-CGFloat(text.count) / 600)
         case .done: goal = 0
@@ -30,7 +67,7 @@ final class CardModel: ObservableObject {
     }
 }
 
-struct CardActions { let stop, copy, retry, close: () -> Void }
+struct CardActions { let stop, copy, retry, toggle, shrink, close: () -> Void }
 
 /// A strip that hangs from the top edge of the screen. Small by default; opens to the full text on a click.
 struct Card: View {
@@ -69,20 +106,16 @@ struct Card: View {
                     .truncationMode(m.phase == .writing ? .head : .tail)
             }
             .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 76).padding(.bottom, 4)
-            .frame(maxHeight: .infinity).contentShape(Rectangle()).onTapGesture(perform: toggle)
-            if m.busy { icon("stop.fill", L("Dayandır", "Stop"), Self.raw, act.stop) }
-            if m.phase == .stopped { icon("arrow.clockwise", L("Yenidən başla", "Start again"), Self.clean, act.retry) }
-            if !m.busy && !m.text.isEmpty { icon(m.copied ? "checkmark" : "doc.on.doc", L("Kopyala", "Copy"), Self.clean, act.copy) }
-            if !m.text.isEmpty { icon(m.open ? "chevron.up" : "chevron.down", m.open ? L("Yığ", "Collapse") : L("Genişləndir", "Expand"), Self.paper.opacity(0.8), toggle) }
-            if !m.busy { icon("xmark", L("Bağla", "Close"), Self.paper.opacity(0.8), act.close) }
+            .frame(maxHeight: .infinity).contentShape(Rectangle()).onTapGesture(perform: act.toggle)
+            if m.busy { icon("stop.fill", "Stop", Self.raw, act.stop) }
+            if m.phase == .stopped { icon("arrow.clockwise", "Start again", Self.clean, act.retry) }
+            if !m.busy && !m.text.isEmpty { icon(m.copied ? "checkmark" : "doc.on.doc", "Copy", Self.clean, act.copy) }
+            if !m.text.isEmpty { icon(m.open ? "chevron.up" : "chevron.down", m.open ? "Collapse" : "Expand", Self.paper.opacity(0.8), act.toggle) }
+            icon("minus", "Shrink", Self.paper.opacity(0.8), act.shrink)
+            if !m.busy && UserDefaults.standard.object(forKey: "keep") as? Bool == false { icon("xmark", "Close", Self.paper.opacity(0.8), act.close) }
         }
         .padding(.trailing, 12).frame(height: 66)
         .background(figure.allowsHitTesting(false))
-    }
-
-    private func toggle() {
-        guard !m.text.isEmpty else { return }
-        withAnimation(still ? nil : .spring(response: 0.32, dampingFraction: 0.86)) { m.open.toggle() }
     }
 
     private func icon(_ name: String, _ title: String, _ color: Color, _ action: @escaping () -> Void) -> some View {
@@ -96,16 +129,18 @@ struct Card: View {
     private var label: String {
         if !m.note.isEmpty { return m.note }
         switch m.phase {
-        case .thinking: return L("Fikrini tuturam", "Getting your idea")
-        case .writing: return L("Yazıram", "Writing")
-        case .done: return L("Hazırdır, ⌘V bas", "Ready, press ⌘V")
-        case .stopped: return L("Dayandırdım, mətnin yerindədir", "Stopped, your text is untouched")
-        case .failed: return L("Alınmadı", "That didn't work")
+        case .idle: return "Ready when you are"
+        case .thinking: return "Getting your idea"
+        case .writing: return "Writing"
+        case .done: return "Ready, press ⌘V"
+        case .stopped: return "Stopped, your text is untouched"
+        case .failed: return "That didn't work"
         }
     }
     private var line: String {
         switch m.phase {
-        case .thinking: return L("Sən işinə davam et", "Carry on with your work")
+        case .idle: return "Copy a prompt, then press ⌃⌥D"
+        case .thinking: return "Carry on with your work"
         case .failed(let e): return e
         case .writing: return String(m.text.suffix(90)).replacingOccurrences(of: "\n", with: " ")
         default: return String(m.text.prefix(120)).replacingOccurrences(of: "\n", with: " ")
@@ -130,23 +165,13 @@ struct Card: View {
 
     /// The only thing that moves every frame: one small drawing, no text, no blur.
     private var figure: some View {
-        TimelineView(.animation(minimumInterval: m.busy ? 1.0 / 30 : 1.0 / 20, paused: still)) { t in
+        TimelineView(.animation(minimumInterval: m.busy ? 1.0 / 30 : 1.0 / 20, paused: still || !m.awake || m.form != .strip)) { t in
             Canvas { g, size in paint(&g, size, t.date) }
         }.accessibilityHidden(true)
     }
 
-    private var mood: Mascot.Mood {
-        switch m.phase {
-        case .thinking: return .curious
-        case .writing: return .working
-        case .done: return .happy
-        case .stopped: return .asleep
-        case .failed: return .worried
-        }
-    }
-
     private func paint(_ g: inout GraphicsContext, _ size: CGSize, _ now: Date) {
-        let time = CGFloat(now.timeIntervalSince(m.started)), since = CGFloat(now.timeIntervalSince(m.changed))
+        let time = m.awake ? CGFloat(now.timeIntervalSince(m.started)) : 1, since = CGFloat(now.timeIntervalSince(m.changed))
         let mess: CGFloat = still ? (m.phase == .done ? 0 : 0.6) : m.tangle(now)
         var c = CGPoint(x: 41, y: 32 + 1.6 * sin(time * 2.4))
         if m.phase == .done && since < 1.1 { // two hops
@@ -158,7 +183,7 @@ struct Card: View {
         let color = Color(.sRGB, red: Double(red), green: Double(green), blue: Double(blue), opacity: 0.75)
         let tail = looseEnd(to: size.width - 22, from: c.y + 14, mess: mess, time: time)
         g.stroke(tail, with: .color(color), style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
-        g.withCGContext { Mascot.draw($0, center: c, radius: 21, mess: mess, mood: mood, time: time, up: -1, line: 2.4) }
+        g.withCGContext { Mascot.draw($0, center: c, radius: 21, mess: mess, mood: m.mood, time: time, up: -1, line: 2.4) }
     }
 
     private func looseEnd(to end: CGFloat, from startY: CGFloat, mess: CGFloat, time: CGFloat) -> Path {
@@ -172,5 +197,38 @@ struct Card: View {
             if x == startX { p.move(to: q) } else { p.addLine(to: q) }
         }
         return p
+    }
+}
+
+/// The small size: it sits in the menu bar, and grows a word while there is something to say.
+struct Mini: View {
+    @ObservedObject var m: CardModel
+    @Environment(\.accessibilityReduceMotion) private var still
+    let expand: () -> Void
+    static let face: CGFloat = 36
+
+    var body: some View {
+        Button(action: expand) {
+            HStack(spacing: 0) {
+                TimelineView(.animation(minimumInterval: 1.0 / 20, paused: still || !m.awake || m.form != .mini)) { t in
+                    Canvas { g, size in
+                        let time = m.awake ? CGFloat(t.date.timeIntervalSince(m.started)) : 1
+                        let mess: CGFloat = still ? (m.phase == .done ? 0 : 0.5) : m.tangle(t.date)
+                        g.withCGContext { Mascot.draw($0, center: .init(x: size.width / 2 + 1, y: size.height / 2), radius: 8.5, mess: mess, mood: m.mood, time: time, up: -1, line: 1.4) }
+                    }
+                }.frame(width: Self.face)
+                Color.clear.frame(width: m.gap)
+                if !m.word.isEmpty {
+                    Text(m.word).font(.system(size: 12, weight: .semibold)).foregroundColor(m.phase == .done ? Card.clean : Card.paper)
+                        .lineLimit(1).frame(width: m.wordWidth - 6, alignment: .center).padding(.trailing, 6)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .background(UnevenRoundedRectangle(bottomLeadingRadius: 10, bottomTrailingRadius: 10, style: .continuous).fill(.black))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).environment(\.colorScheme, .dark)
+        .help("Prompt Untangler: click to open")
+        .accessibilityLabel("Prompt Untangler" + (m.word.isEmpty ? "" : ", " + m.word)).accessibilityHint("Opens the strip")
     }
 }

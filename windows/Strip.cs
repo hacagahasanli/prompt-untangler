@@ -10,6 +10,7 @@ using System.Windows.Threading;
 
 namespace PromptUntangler;
 
+public enum Form { Hidden, Mini, Strip }
 public enum Phase { Thinking, Writing, Done, Stopped, Failed, Hello }
 
 /// A strip that hangs from the top edge of the screen. Small by default; opens to the full text on a click.
@@ -18,11 +19,13 @@ public sealed class Strip : Window
     public static readonly Color Ink = Color.FromRgb(14, 15, 22), Paper = Color.FromRgb(242, 242, 235), Raw = Color.FromRgb(255, 120, 92), Clean = Color.FromRgb(107, 237, 184);
     private const double Tall = 66, Narrow = 470, Wide = 600;
 
-    public event Action? Stop, Copy, Retry, Dismiss;
+    public event Action? Stop, Copy, Retry, Shrink, Dismiss, Changed;
     public Phase Phase { get; private set; }
     public string Shown { get; private set; } = "";
     public bool Busy => Phase is Phase.Thinking or Phase.Writing;
     public bool Open { get; private set; }
+    public string Note => note;
+    public bool Closable;
 
     private string note = "", problem = "";
     private bool copied;
@@ -33,9 +36,9 @@ public sealed class Strip : Window
     private readonly ScrollViewer scroll;
     private readonly StackPanel buttons = new() { Orientation = Orientation.Horizontal, Margin = new(0, 0, 12, 0) };
     private readonly Border words;
-    private readonly Figure figure = new();
+    private readonly Figure figure = new(false);
 
-    private static Brush Fill(Color c, double a) { var b = new SolidColorBrush(c) { Opacity = a }; b.Freeze(); return b; }
+    internal static Brush Fill(Color c, double a) { var b = new SolidColorBrush(c) { Opacity = a }; b.Freeze(); return b; }
     private static TextBlock Words(double size, FontWeight w, double a) => new() { FontSize = size, FontWeight = w, Foreground = Fill(Paper, a), TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = TextWrapping.NoWrap };
 
     public Strip()
@@ -88,6 +91,8 @@ public sealed class Strip : Window
     public void Begin() { Shown = ""; note = ""; problem = ""; copied = false; full.Text = ""; figure.Restart(); SetOpen(false); Enter(Phase.Thinking); }
     public void Enter(Phase p, string say = "") { Phase = p; note = say; copied = false; figure.Enter(p); Refresh(); }
     public void Fail(string why) { Begin(); problem = why; Enter(Phase.Failed); }
+    /// A message that has been read makes way for the last result.
+    public void Settle(string result) { Begin(); Shown = result; Enter(result.Length > 0 ? Phase.Done : Phase.Hello); }
     public void Say(string s, bool tick = false) { note = s; copied = tick; Refresh(); }
 
     public void Update(string text)
@@ -95,28 +100,29 @@ public sealed class Strip : Window
         var first = Shown.Length == 0;
         Shown = text; figure.Written = text.Length;
         if (Open) { full.Text = text; if (Phase == Phase.Writing && !IsMouseOver) scroll.ScrollToEnd(); }
-        if (first) Refresh(); else ShowLine();
+        if (first) Refresh(); else { ShowLine(); Changed?.Invoke(); }
     }
 
     private void Refresh()
     {
         label.Text = note.Length > 0 ? note : Phase switch
         {
-            Phase.Thinking => Text.L("Fikrini tuturam", "Getting your idea"),
-            Phase.Writing => Text.L("Yazıram", "Writing"),
-            Phase.Done => Text.L("Hazırdır, Ctrl+V bas", "Ready, press Ctrl+V"),
-            Phase.Stopped => Text.L("Dayandırdım, mətnin yerindədir", "Stopped, your text is untouched"),
-            Phase.Hello => Text.L("Hazıram", "Ready when you are"),
-            _ => Text.L("Alınmadı", "That didn't work"),
+            Phase.Thinking => "Getting your idea",
+            Phase.Writing => "Writing",
+            Phase.Done => "Ready, press Ctrl+V",
+            Phase.Stopped => "Stopped, your text is untouched",
+            Phase.Hello => "Ready when you are",
+            _ => "That didn't work",
         };
         buttons.Children.Clear();
-        if (Busy) Add(Square, Text.L("Dayandır", "Stop"), Raw, () => Stop?.Invoke());
-        if (Phase == Phase.Stopped) Add("\uE72C", Text.L("Yenidən başla", "Start again"), Clean, () => Retry?.Invoke());
-        if (!Busy && Shown.Length > 0) Add(copied ? "\uE8FB" : "\uE8C8", Text.L("Kopyala", "Copy"), Clean, () => Copy?.Invoke());
-        if (Shown.Length > 0) Add(Open ? "\uE70E" : "\uE70D", Open ? Text.L("Yığ", "Collapse") : Text.L("Genişləndir", "Expand"), Paper, Toggle);
-        if (!Busy) Add("\uE711", Text.L("Bağla", "Close"), Paper, () => Dismiss?.Invoke());
+        if (Busy) Add(Square, "Stop", Raw, () => Stop?.Invoke());
+        if (Phase == Phase.Stopped) Add("\uE72C", "Start again", Clean, () => Retry?.Invoke());
+        if (!Busy && Shown.Length > 0) Add(copied ? "\uE8FB" : "\uE8C8", "Copy", Clean, () => Copy?.Invoke());
+        if (Shown.Length > 0) Add(Open ? "\uE70E" : "\uE70D", Open ? "Collapse" : "Expand", Paper, Toggle);
+        Add("\uE738", "Shrink", Paper, () => Shrink?.Invoke());
+        if (!Busy && Closable) Add("\uE711", "Close", Paper, () => Dismiss?.Invoke());
         words.Cursor = Shown.Length > 0 ? Cursors.Hand : null;
-        UpdateLayout(); ShowLine();
+        UpdateLayout(); ShowLine(); Changed?.Invoke();
         if (IsVisible && AutomationPeerFor(label) is { } peer) peer.RaiseAutomationEvent(System.Windows.Automation.Peers.AutomationEvents.LiveRegionChanged);
     }
     private static System.Windows.Automation.Peers.AutomationPeer? AutomationPeerFor(UIElement e)
@@ -130,9 +136,9 @@ public sealed class Strip : Window
         var flat = Shown.Replace('\n', ' ');
         line.Text = Phase switch
         {
-            Phase.Thinking => Text.L("Sən işinə davam et", "Carry on with your work"),
+            Phase.Thinking => "Carry on with your work",
             Phase.Failed => problem,
-            Phase.Hello => Text.L("Promptu kopyala, sonra Ctrl+Alt+D bas", "Copy a prompt, then press Ctrl+Alt+D"),
+            Phase.Hello => "Copy a prompt, then press Ctrl+Alt+D",
             Phase.Writing => Tail(flat),
             _ => flat[..Math.Min(140, flat.Length)],
         };
@@ -184,11 +190,12 @@ public sealed class Strip : Window
 
     public void Appear()
     {
+        figure.Wake();
         var was = IsVisible && Opacity > 0.99;
         var h = new WindowInteropHelper(this).EnsureHandle();
-        Place(h);
+        Place(h, 660, 460);
         if (!IsVisible) Show();
-        Place(h); // again, now that Windows has told the window which screen it is on
+        Place(h, 660, 460); // again, now that Windows has told the window which screen it is on
         BeginAnimation(OpacityProperty, null); Opacity = 1;
         if (was || !SystemParameters.ClientAreaAnimation) return;
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
@@ -196,16 +203,18 @@ public sealed class Strip : Window
     }
 
     /// Flush with the top edge and centred, on the screen the mouse is on.
-    private static void Place(IntPtr h)
+    internal static void Place(IntPtr h, int wide, int tall)
     {
         Native.GetCursorPos(out var p);
         var m = Native.MonitorFromPoint(p, 2);
         var i = new Native.MonitorInfo { Size = System.Runtime.InteropServices.Marshal.SizeOf<Native.MonitorInfo>() };
         if (!Native.GetMonitorInfoW(m, ref i)) return;
         if (Native.GetDpiForMonitor(m, 0, out var dpi, out _) != 0) dpi = 96;
-        int w = (int)Math.Round(660 * dpi / 96.0), t = (int)Math.Round(460 * dpi / 96.0);
+        int w = (int)Math.Round(wide * dpi / 96.0), t = (int)Math.Round(tall * dpi / 96.0);
         Native.SetWindowPos(h, -1, (i.Work.Left + i.Work.Right - w) / 2, i.Work.Top, w, t, 0x10);
     }
+
+    public void Replace() { if (IsVisible) Place(new WindowInteropHelper(this).Handle, 660, 460); }
 
     public void Vanish()
     {
@@ -214,45 +223,97 @@ public sealed class Strip : Window
         fade.Completed += (_, _) => { if (Opacity < 0.01) { Hide(); SetOpen(false); } };
         BeginAnimation(OpacityProperty, fade);
     }
+}
 
-    /// The only thing that moves every frame: one small drawing, no text, no blur.
-    private sealed class Figure : FrameworkElement
+/// The small size: a pill at the very top edge that grows a word while there is something to say.
+public sealed class Mini : Window
+{
+    private readonly Figure figure = new(true) { Width = 30 };
+    private readonly TextBlock word = new() { FontSize = 11.5, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new(1, 0, 11, 1) };
+    private readonly Button pill;
+    private Phase phase = Phase.Hello;
+    public event Action? Expand;
+
+    public Mini()
     {
-        public int Written;
-        private readonly DispatcherTimer clock = new(DispatcherPriority.Render);
-        private DateTime started = DateTime.UtcNow, changed = DateTime.UtcNow, last = DateTime.UtcNow;
-        private double mess = 1;
-        private Phase phase;
+        Title = "Prompt Untangler (small)"; WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = null; ResizeMode = ResizeMode.NoResize;
+        ShowInTaskbar = false; ShowActivated = false; Topmost = true; Focusable = false; Width = 200; Height = 40; Left = Top = -4000;
+        WindowStartupLocation = WindowStartupLocation.Manual; FontFamily = new("Segoe UI Variable Text, Segoe UI"); UseLayoutRounding = true;
+        TextOptions.SetTextFormattingMode(this, TextFormattingMode.Display);
+        var face = new Border { Height = 24, CornerRadius = new(0, 0, 10, 10), Background = Strip.Fill(Strip.Ink, 1), Cursor = Cursors.Hand, Child = new StackPanel { Orientation = Orientation.Horizontal, Children = { figure, word } } };
+        pill = new() { Content = face, Focusable = false, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, ToolTip = "Prompt Untangler: click to open", Template = new(typeof(Button)) { VisualTree = new FrameworkElementFactory(typeof(ContentPresenter)) } };
+        pill.Click += (_, _) => Expand?.Invoke();
+        Content = pill;
+        SourceInitialized += (_, _) => Native.NeverActivate(new WindowInteropHelper(this).Handle);
+        IsVisibleChanged += (_, _) => figure.Run(IsVisible);
+        Set(Phase.Hello, "", 0);
+    }
 
-        public Figure() { IsHitTestVisible = false; clock.Tick += (_, _) => InvalidateVisual(); }
-        public void Run(bool on) { clock.IsEnabled = on && SystemParameters.ClientAreaAnimation; InvalidateVisual(); }
-        public void Restart() { started = changed = last = DateTime.UtcNow; mess = 1; Written = 0; }
-        public void Enter(Phase p) { phase = p; changed = DateTime.UtcNow; clock.Interval = TimeSpan.FromMilliseconds(p is Phase.Thinking or Phase.Writing ? 33 : 50); InvalidateVisual(); }
+    public void Set(Phase p, string say, int written)
+    {
+        if (p != phase) { if (p == Phase.Thinking) figure.Restart(); figure.Enter(phase = p); }
+        figure.Written = written;
+        word.Text = say; word.Visibility = say.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        word.Foreground = Strip.Fill(p == Phase.Done ? Strip.Clean : Strip.Paper, 1);
+        AutomationProperties.SetName(pill, say.Length > 0 ? "Prompt Untangler, " + say : "Prompt Untangler");
+    }
 
-        protected override void OnRender(DrawingContext g)
+    public void Appear()
+    {
+        figure.Wake();
+        var h = new WindowInteropHelper(this).EnsureHandle();
+        Strip.Place(h, 200, 40);
+        if (!IsVisible) Show();
+        Strip.Place(h, 200, 40);
+    }
+    public void Replace() { if (IsVisible) Strip.Place(new WindowInteropHelper(this).Handle, 200, 40); }
+}
+
+/// The only thing that moves: one small drawing, no text, no blur. It can be on screen all day, so at rest it stands still and costs nothing.
+internal sealed class Figure : FrameworkElement
+{
+    public int Written;
+    private readonly bool tiny;
+    private readonly DispatcherTimer clock = new(DispatcherPriority.Render);
+    private DateTime started = DateTime.UtcNow, changed = DateTime.UtcNow, last = DateTime.UtcNow, woke = DateTime.UtcNow;
+    private double mess = 1;
+    private bool shown;
+    private Phase phase;
+
+    public Figure(bool tiny)
+    {
+        this.tiny = tiny; IsHitTestVisible = false;
+        clock.Tick += (_, _) => { if (phase is not (Phase.Thinking or Phase.Writing) && (DateTime.UtcNow - woke).TotalSeconds > 3) clock.Stop(); InvalidateVisual(); };
+    }
+    public void Run(bool on) { shown = on; if (on) Wake(); else clock.Stop(); }
+    public void Wake() { woke = DateTime.UtcNow; if (shown && SystemParameters.ClientAreaAnimation) clock.Start(); InvalidateVisual(); }
+    public void Restart() { started = changed = last = DateTime.UtcNow; mess = 1; Written = 0; }
+    public void Enter(Phase p) { phase = p; changed = DateTime.UtcNow; clock.Interval = TimeSpan.FromMilliseconds(p is Phase.Thinking or Phase.Writing ? 33 : 50); Wake(); }
+
+    protected override void OnRender(DrawingContext g)
+    {
+        var now = DateTime.UtcNow;
+        double time = clock.IsEnabled ? (now - started).TotalSeconds : 1, since = (now - changed).TotalSeconds; // at rest never frozen mid-blink
+        // The tangle clears as the prompt grows and is gone when it is finished.
+        var goal = phase switch { Phase.Writing => 0.2 + 0.8 * Math.Exp(-Written / 600.0), Phase.Done => 0, Phase.Stopped => mess, Phase.Hello => 0.45, _ => 1 };
+        mess = SystemParameters.ClientAreaAnimation ? mess + (goal - mess) * Math.Min(1, (now - last).TotalSeconds * 3.5) : goal;
+        last = now;
+        var mood = phase switch { Phase.Writing => Mood.Working, Phase.Done => Mood.Happy, Phase.Stopped => Mood.Asleep, Phase.Failed => Mood.Worried, _ => Mood.Curious };
+        if (tiny) { Mascot.Draw(g, new(ActualWidth / 2 + 0.5, 11.5), 7.5, mess, mood, time, 1.3); return; }
+        var c = new Point(41, 32 + 1.6 * Math.Sin(time * 2.4));
+        if (phase == Phase.Done && since < 1.1) c.Y -= Math.Abs(Math.Sin(since * Math.PI / 0.55)) * 11 * (1 - since / 1.1); // two hops
+        // Its loose end runs under the words: wavy at first, a straight line when done.
+        double x0 = 60, x1 = ActualWidth - 22, y0 = c.Y + 14;
+        if (x1 > x0)
         {
-            var now = DateTime.UtcNow;
-            double time = (now - started).TotalSeconds, since = (now - changed).TotalSeconds;
-            // The tangle clears as the prompt grows and is gone when it is finished.
-            var goal = phase switch { Phase.Writing => 0.2 + 0.8 * Math.Exp(-Written / 600.0), Phase.Done => 0, Phase.Stopped => mess, Phase.Hello => 0.45, _ => 1 };
-            mess = SystemParameters.ClientAreaAnimation ? mess + (goal - mess) * Math.Min(1, (now - last).TotalSeconds * 3.5) : goal;
-            last = now;
-            var c = new Point(41, 32 + 1.6 * Math.Sin(time * 2.4));
-            if (phase == Phase.Done && since < 1.1) c.Y -= Math.Abs(Math.Sin(since * Math.PI / 0.55)) * 11 * (1 - since / 1.1); // two hops
-            // Its loose end runs under the words: wavy at first, a straight line when done.
-            double x0 = 60, x1 = ActualWidth - 22, y0 = c.Y + 14;
-            if (x1 > x0)
+            var tail = new List<Point>();
+            for (var x = x0; x <= x1; x += 5)
             {
-                var tail = new List<Point>();
-                for (var x = x0; x <= x1; x += 5)
-                {
-                    var k = (x - x0) / (x1 - x0);
-                    tail.Add(new(x, 57 + mess * 4.5 * Math.Sin(x * 0.085 - time * 4) * Math.Min(1, k * 6) - (1 - Math.Min(1, k * 9)) * (57 - y0)));
-                }
-                g.DrawGeometry(null, Mascot.Line(Mascot.Tint(mess, 0.75), 1.8), Mascot.Poly(tail, false));
+                var k = (x - x0) / (x1 - x0);
+                tail.Add(new(x, 57 + mess * 4.5 * Math.Sin(x * 0.085 - time * 4) * Math.Min(1, k * 6) - (1 - Math.Min(1, k * 9)) * (57 - y0)));
             }
-            var mood = phase switch { Phase.Writing => Mood.Working, Phase.Done => Mood.Happy, Phase.Stopped => Mood.Asleep, Phase.Failed => Mood.Worried, _ => Mood.Curious };
-            Mascot.Draw(g, c, 21, mess, mood, time, 2.4);
+            g.DrawGeometry(null, Mascot.Line(Mascot.Tint(mess, 0.75), 1.8), Mascot.Poly(tail, false));
         }
+        Mascot.Draw(g, c, 21, mess, mood, time, 2.4);
     }
 }

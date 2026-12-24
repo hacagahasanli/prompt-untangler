@@ -50,7 +50,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [flow, limits, paste, tray]
+        part: [flow, limits, paste, tray, size]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

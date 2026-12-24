@@ -11,10 +11,13 @@ namespace PromptUntangler;
 public sealed class Settings
 {
     public string Language { get; set; } = "same";
-    public string? Interface { get; set; }
     public bool Paste { get; set; }
     public bool Send { get; set; }
     public bool Greeted { get; set; }
+    /// The size picked last is the size the next prompt starts in.
+    public bool Small { get; set; }
+    /// On: it is always at the top, in one size or the other. Off: it leaves once the prompt is ready.
+    public bool Keep { get; set; } = true;
 
     private static readonly string File = Path.Combine(Worker.Folder, "settings.json");
     public static readonly Settings Current = Load();
@@ -31,7 +34,6 @@ public static class Program
     [STAThread]
     public static int Main(string[] args)
     {
-        if (Settings.Current.Interface is { } ui) Text.Azerbaijani = ui == "az";
         if (args.Contains("--fix")) return Fix(args);
 
         // Opening the app a second time works as the shortcut.
@@ -63,45 +65,53 @@ public sealed class Tool : IDisposable
     private readonly Application app;
     private readonly Engine engine = new() { Language = Settings.Current.Language };
     private readonly Strip strip = new();
+    private readonly Mini mini = new();
     private readonly Paster paster;
     private readonly Forms.NotifyIcon tray = new();
-    private readonly DispatcherTimer hide = new(), refresh = new() { Interval = TimeSpan.FromMinutes(25) };
+    private readonly DispatcherTimer rest = new(), refresh = new() { Interval = TimeSpan.FromMinutes(25) };
     private readonly HwndSource keys;
     private int run;
+    private Form form = Form.Hidden;
+    private Form? returnTo;
+    private bool resting = true;
+    private static Settings Saved => Settings.Current;
     private string lastDraft = "", lastResult = "";
 
     public Tool(Application app)
     {
         this.app = app;
-        strip.Stop += Stop; strip.Dismiss += Close; strip.Copy += CopyShown; strip.Retry += () => Start(lastDraft);
-        hide.Tick += (_, _) => { if (strip.IsMouseOver || strip.Open) { HideLater(2); return; } hide.Stop(); strip.Vanish(); };
+        strip.Stop += Stop; strip.Dismiss += Close; strip.Shrink += Shrink; strip.Changed += Tell; mini.Expand += Expand; strip.Copy += CopyShown; strip.Retry += () => Start(lastDraft);
+rest.Tick += (_, _) => Rest();
+        SystemEvents.DisplaySettingsChanged += Moved;
         refresh.Tick += (_, _) => Task.Run(engine.Reset); refresh.Start();
         BuildTray();
+        strip.Closable = !Saved.Keep; strip.Settle("");
+        if (Saved.Keep) Go(Form.Mini);
         keys = new HwndSource(new HwndSourceParameters("PromptUntanglerKeys") { ParentWindow = -3 }); // a window that only receives messages
         keys.AddHook((IntPtr _, int m, IntPtr _, IntPtr l, ref bool handled) => { if (m == Native.WmHotKey) { handled = true; Trigger(); } else if (m == Native.WmInput) paster!.Heard(l); return IntPtr.Zero; });
         paster = new(keys.Handle);
         Task.Run(engine.Warm);
         if (!Native.RegisterHotKey(keys.Handle, 1, Native.ModControl | Native.ModAlt | Native.ModNoRepeat, 'D'))
-            app.Dispatcher.BeginInvoke(() => Fail(Text.L("Ctrl+Alt+D başqa proqram tərəfindən tutulub. Saatın yanındakı menyudan istifadə et.", "Another app uses Ctrl+Alt+D. Use the icon next to the clock instead.")));
+            app.Dispatcher.BeginInvoke(() => Fail("Another app uses Ctrl+Alt+D. Use the icon next to the clock instead."));
         else if (!Settings.Current.Greeted)
         {
             // Windows hides new tray icons, so without this the first start looks like nothing happened.
             Settings.Current.Greeted = true; Settings.Current.Save();
-            app.Dispatcher.BeginInvoke(() => { strip.Begin(); strip.Enter(Phase.Hello); strip.Appear(); HideLater(8); });
+            app.Dispatcher.BeginInvoke(() => { Peek(); RestLater(8); });
         }
     }
 
     public void Trigger()
     {
-        if (strip.IsVisible && strip.Busy) { Stop(); return; }
-        if (Board.Concealed) { Fail(Text.L("Kopyaladığın parol kimi işarələnib, onu oxumadım.", "What you copied is marked as a password, so I didn't read it.")); return; }
+        if (strip.Busy) { Stop(); return; }
+        if (Board.Concealed) { Fail("What you copied is marked as a password, so I didn't read it."); return; }
         var text = Board.Read();
         if (lastResult.Length > 0 && text == lastResult) // our own output: show it again, do not rewrite a rewrite
         {
-            if (strip.IsVisible) { Close(); return; }
-            strip.Appear(); HideLater(6); return;
+            if (form == Form.Strip) { if (Saved.Keep) Shrink(); else Close(); return; }
+            Expand(); RestLater(6); return;
         }
-        if (text.Length == 0) { Fail(Text.L("Əvvəlcə promptu kopyala (Ctrl+C), sonra Ctrl+Alt+D bas.", "Copy your prompt first (Ctrl+C), then press Ctrl+Alt+D.")); return; }
+        if (text.Length == 0) { Fail("Copy your prompt first (Ctrl+C), then press Ctrl+Alt+D."); return; }
         Start(text);
     }
 
@@ -111,7 +121,7 @@ public sealed class Tool : IDisposable
         var stamp = Board.Stamp;
         paster.Remember();
         lastDraft = text; lastResult = "";
-        hide.Stop(); strip.Begin(); strip.Appear();
+        rest.Stop(); returnTo = null; resting = false; strip.Begin(); Go(Saved.Small ? Form.Mini : Form.Strip);
         var drawn = DateTime.MinValue;
         try
         {
@@ -126,20 +136,57 @@ public sealed class Tool : IDisposable
             result = result.Replace("\r\n", "\n");
             lastResult = result; strip.Update(result);
             // Never overwrite something the user copied in the meantime.
-            if (Board.Stamp != stamp && Board.Read() != text) strip.Enter(Phase.Done, Text.L("Hazırdır, amma başqa şey kopyalamısan", "Ready, but you copied something else"));
-            else if (!Board.Write(result)) strip.Enter(Phase.Done, Text.L("Hazırdır, amma kopyalaya bilmədim", "Ready, but the clipboard is busy"));
+            if (Board.Stamp != stamp && Board.Read() != text) strip.Enter(Phase.Done, "Ready, but you copied something else");
+            else if (!Board.Write(result)) strip.Enter(Phase.Done, "Ready, but the clipboard is busy");
             else strip.Enter(Phase.Done, paster.Deliver(text));
-            HideLater(8);
+            if (strip.Note.Length > 0 && !strip.Note.StartsWith("Pasted")) Peek(); // worth reading in full
+            RestLater(8);
         }
         catch (Exception e) when (e is Failure or IOException or InvalidOperationException or System.ComponentModel.Win32Exception) { if (run == id) Fail(e.Message); }
         finally { if (run == id) paster.Forget(); _ = Task.Run(engine.Warm); }
     }
 
-    private void Stop() { run++; paster.Forget(); engine.Cancel(); strip.Enter(Phase.Stopped); HideLater(8); }
-    private void Close() { run++; paster.Forget(); engine.Cancel(); hide.Stop(); strip.Vanish(); }
-    private void CopyShown() { if (!Board.Write(strip.Shown)) return; lastResult = strip.Shown; strip.Say(Text.L("Kopyalandı", "Copied"), true); HideLater(4); }
-    private void Fail(string why) { strip.Fail(why); strip.Appear(); HideLater(6); }
-    private void HideLater(double s) { hide.Stop(); hide.Interval = TimeSpan.FromSeconds(s); hide.Start(); }
+    private void Stop() { run++; paster.Forget(); engine.Cancel(); strip.Enter(Phase.Stopped); RestLater(8); }
+    private void Close() { run++; paster.Forget(); engine.Cancel(); Go(Form.Hidden); }
+    private void CopyShown() { if (!Board.Write(strip.Shown)) return; lastResult = strip.Shown; strip.Say("Copied", true); RestLater(4); }
+    private void Fail(string why) { resting = false; strip.Fail(why); Peek(); RestLater(6); }
+
+    // MARK: size
+
+    private void Go(Form f)
+    {
+        form = f;
+        if (f == Form.Strip) { mini.Hide(); strip.Appear(); return; }
+        strip.Vanish(); Tell();
+        if (f == Form.Mini) mini.Appear(); else { mini.Hide(); rest.Stop(); }
+    }
+    private void Expand() { Saved.Small = false; Saved.Save(); returnTo = null; Go(Form.Strip); }
+    private void Shrink() { Saved.Small = true; Saved.Save(); returnTo = null; Settle(); Go(Form.Mini); }
+    /// Shows the strip for a message that does not fit in the small size, then goes back.
+    private void Peek() { if (form != Form.Strip) returnTo = form; Go(Form.Strip); }
+    private void Settle() { if (strip.Phase == Phase.Failed) { strip.Settle(lastResult); resting = true; } }
+    private void RestLater(double s) { resting = false; Tell(); rest.Stop(); rest.Interval = TimeSpan.FromSeconds(s); rest.Start(); }
+    private void Rest()
+    {
+        rest.Stop();
+        if (form == Form.Strip && (strip.IsMouseOver || strip.Open) && (returnTo is not null || !Saved.Keep)) { RestLater(2); return; }
+        if (!strip.Busy) { resting = true; Tell(); }
+        if (!Saved.Keep) { returnTo = null; Settle(); Go(Form.Hidden); }
+        else if (returnTo is { } back) { returnTo = null; Settle(); Go(back); }
+    }
+    /// Keeps the small size in step with the strip, whichever of the two is showing.
+    private void Tell() => mini.Set(strip.Phase, resting ? "" : strip.Phase switch
+    {
+        Phase.Thinking => "Reading", Phase.Writing => "Writing", Phase.Stopped => "Stopped", Phase.Failed => "Failed",
+        Phase.Done => strip.Note.StartsWith("Pasted") ? "Pasted" : "Ready", _ => "",
+    }, strip.Shown.Length);
+    private void Moved(object? _, EventArgs e) => app.Dispatcher.BeginInvoke(() => { strip.Replace(); mini.Replace(); });
+    private void SetKeep(bool on)
+    {
+        Saved.Keep = on; strip.Closable = !on; strip.Say(strip.Note);
+        if (on) { if (form == Form.Hidden) Go(Saved.Small || strip.Phase == Phase.Hello ? Form.Mini : Form.Strip); }
+        else if (!strip.Busy) Go(Form.Hidden);
+    }
 
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private static bool AtLogin
@@ -167,28 +214,29 @@ public sealed class Tool : IDisposable
         var s = Settings.Current;
         void Add(string title, Action act, bool on = false) => menu.Items.Add(new Forms.ToolStripMenuItem(title, null, (_, _) => { act(); s.Save(); }) { Checked = on });
         void Line() => menu.Items.Add(new Forms.ToolStripSeparator());
-        Add(Text.L("Son kopyalananı düzəlt", "Fix what I copied"), Trigger);
+        Add("Fix what I copied", Trigger);
         ((Forms.ToolStripMenuItem)menu.Items[0]).ShortcutKeyDisplayString = "Ctrl+Alt+D";
         if (lastResult.Length > 0)
         {
-            Add(Text.L("Son nəticəni kopyala", "Copy last result"), () => Board.Write(lastResult));
-            Add(Text.L("İlkin mətnimi kopyala", "Copy my original text"), () => Board.Write(lastDraft));
+            Add("Copy last result", () => Board.Write(lastResult));
+            Add("Copy my original text", () => Board.Write(lastDraft));
         }
         Line();
         void Language(string l) { s.Language = engine.Language = l; Task.Run(engine.Reset); }
-        Add(Text.L("Nəticə yazdığım dildə", "Result in the language I wrote"), () => Language("same"), s.Language == "same");
-        Add(Text.L("Nəticə ingiliscə", "Result in English"), () => Language("en"), s.Language == "en");
+        Add("Result in the language I wrote", () => Language("same"), s.Language == "same");
+        Add("Result in English", () => Language("en"), s.Language == "en");
         Line();
-        Add(Text.L("Hazır olanda özü yapışdırsın", "Paste it for me when ready"), () => { s.Paste = !s.Paste; if (!s.Paste) s.Send = false; }, s.Paste);
-        if (s.Paste) Add(Text.L("Sonra özü göndərsin (Enter)", "Then send it (Enter)"), () => s.Send = !s.Send, s.Send);
+        Add("Paste it for me when ready", () => { s.Paste = !s.Paste; if (!s.Paste) s.Send = false; }, s.Paste);
+        if (s.Paste) Add("Then send it (Enter)", () => s.Send = !s.Send, s.Send);
         Line();
-        Add(Text.L("Windows açılanda başlasın", "Open at login"), () => AtLogin = !AtLogin, AtLogin);
-        Add(Text.L("Interface in English", "İnterfeys azərbaycanca"), () => { Text.Azerbaijani = !Text.Azerbaijani; s.Interface = Text.Azerbaijani ? "az" : "en"; });
-        Add(Text.L("Çıx", "Quit"), app.Shutdown);
+        Add("Always keep at the top", () => SetKeep(!s.Keep), s.Keep);
+        Add("Open at login", () => AtLogin = !AtLogin, AtLogin);
+        Add("Quit", app.Shutdown);
     }
 
     public void Dispose()
     {
+        SystemEvents.DisplaySettingsChanged -= Moved;
         Native.UnregisterHotKey(keys.Handle, 1); keys.Dispose();
         tray.Visible = false; tray.Dispose(); engine.Shutdown();
     }

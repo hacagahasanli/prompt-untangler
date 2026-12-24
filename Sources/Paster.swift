@@ -15,11 +15,11 @@ final class Paster {
     /// Returns what to tell the user; empty means "ready, press ⌘V".
     func deliver(draft: String) -> String {
         guard Self.pasteOn, let app else { return "" }
-        guard AXIsProcessTrusted() else { return L("Hazırdır. Yapışdırmaq üçün icazə lazımdır", "Ready. Pasting needs your permission") }
+        guard AXIsProcessTrusted() else { return "Ready. Pasting needs your permission" }
         // Only if nothing moved since the shortcut: same app in front, no typing, no clicks. Otherwise it could land in, or wipe, new text.
         let quiet = Date().timeIntervalSince(since) - 0.8
         let idle = [CGEventType.keyDown, .leftMouseDown].map { CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: $0) }.min() ?? 0
-        guard NSWorkspace.shared.frontmostApplication?.processIdentifier == app.processIdentifier, idle > quiet else { return L("Hazırdır, sən işlədiyin üçün yapışdırmadım", "Ready. You were busy, so I didn't paste") }
+        guard NSWorkspace.shared.frontmostApplication?.processIdentifier == app.processIdentifier, idle > quiet else { return "Ready. You were busy, so I didn't paste" }
         let id = app.bundleIdentifier ?? ""
         var keys: [(CGKeyCode, CGEventFlags)] = []
         if Self.terminals.contains(id) {
@@ -32,11 +32,11 @@ final class Paster {
         } // elsewhere the copied draft is normally still selected, so ⌘V replaces it
         keys.append((9, .maskCommand))
         for (i, k) in keys.enumerated() { DispatchQueue.main.asyncAfter(deadline: .now() + 0.012 * Double(i)) { Self.press(k.0, k.1) } }
-        guard Self.sendOn else { return L("Yapışdırdım, Enter səndədir", "Pasted. Enter is yours") }
+        guard Self.sendOn else { return "Pasted. Enter is yours" }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.012 * Double(keys.count) + 0.5) {
             if NSWorkspace.shared.frontmostApplication?.processIdentifier == app.processIdentifier { Self.press(36, []) }
         }
-        return L("Yapışdırıb göndərdim", "Pasted and sent")
+        return "Pasted and sent"
     }
 
     private static func press(_ key: CGKeyCode, _ flags: CGEventFlags) {

@@ -6,18 +6,25 @@ import SwiftUI
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let model = CardModel()
-    private var panel: NSPanel!
+    private var panel: NSPanel!, mini: NSPanel!
+    private var screen = NSScreen.main ?? NSScreen.screens[0]
+    private var returnTo: Form?
     private var status: NSStatusItem!
     private var hotKey: EventHotKeyRef?
     private var run = 0
-    private var hideTimer: Timer?
+    private var restTimer: Timer?
     private var lastDraft = "", lastResult = ""
     private let paster = Paster()
     // Tests use a private pasteboard so they never touch what the user has copied.
     private let board = ProcessInfo.processInfo.environment["UNTANGLER_BOARD"].map { NSPasteboard(name: .init($0)) } ?? .general
 
     func applicationDidFinishLaunching(_ n: Notification) {
-        buildPanel(); buildMenu(); registerHotKey()
+        buildPanels(); buildMenu()
+        if keep { go(.mini) }
+        registerHotKey()
+        // Another Space, a full-screen app or a new display can move the top edge.
+        NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(place), name: NSWorkspace.activeSpaceDidChangeNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(place), name: NSApplication.didChangeScreenParametersNotification, object: nil)
         Engine.shared.warm()
         Timer.scheduledTimer(withTimeInterval: 1500, repeats: true) { _ in Task { @MainActor in Engine.shared.reset() } }
         if args.contains("--now") { trigger() }
@@ -29,14 +36,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: the one action
 
     @objc func trigger() {
-        if panel.isVisible, model.busy { return stop() }
+        if model.busy { return stop() }
         let text = board.string(forType: .string)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         if !lastResult.isEmpty, text == lastResult { // our own output: show it again, do not rewrite a rewrite
-            if panel.isVisible { return close() }
-            show(); hideLater(6); return
+            if model.form == .strip { return keep ? shrink() : close() }
+            screen = mouseScreen; expand(); restLater(6); return
         }
-        if board.types?.contains(.init("org.nspasteboard.ConcealedType")) == true { return fail(L("Kopyaladığın parol kimi işarələnib, onu oxumadım.", "What you copied is marked as a password, so I didn't read it.")) }
-        guard !text.isEmpty else { return fail(L("Əvvəlcə promptu kopyala (⌘C), sonra ⌃⌥D bas.", "Copy your prompt first (⌘C), then press ⌃⌥D.")) }
+        if board.types?.contains(.init("org.nspasteboard.ConcealedType")) == true { return fail("What you copied is marked as a password, so I didn't read it.") }
+        guard !text.isEmpty else { return fail("Copy your prompt first (⌘C), then press ⌃⌥D.") }
         start(text)
     }
 
@@ -45,7 +52,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let id = run, stamp = board.changeCount
         paster.remember()
         lastDraft = text; lastResult = ""
-        model.begin(); show()
+        returnTo = nil; screen = mouseScreen
+        model.begin(); go(small ? .mini : .strip)
         Task {
             var drawn = Date.distantPast
             do {
@@ -62,62 +70,140 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 model.text = result; model.enter(.done)
                 // Never overwrite something the user copied in the meantime.
                 if board.changeCount == stamp { copy(result); model.note = paster.deliver(draft: text) }
-                else { model.note = L("Hazırdır, amma başqa şey kopyalamısan", "Ready, but you copied something else") }
-                hideLater(8)
+                else { model.note = "Ready, but you copied something else" }
+                if !model.note.isEmpty, !model.note.hasPrefix("Pasted") { peek() } // worth reading in full
+                restLater(8)
             } catch { if run == id { fail(error.localizedDescription) } }
             Engine.shared.warm()
         }
     }
 
-    private func stop() { run += 1; Engine.shared.cancel(); model.enter(.stopped); hideLater(8) }
-    private func close() { run += 1; Engine.shared.cancel(); hide() }
+    private func stop() { run += 1; Engine.shared.cancel(); model.enter(.stopped); restLater(8) }
+    private func close() { run += 1; Engine.shared.cancel(); go(.hidden) }
     private func copy(_ s: String) { board.clearContents(); board.setString(s, forType: .string) }
     private func copyShown() {
         copy(model.text); lastResult = model.text
-        model.copied = true; model.note = L("Kopyalandı", "Copied"); hideLater(4)
+        model.copied = true; model.note = "Copied"; restLater(4)
     }
-    private func fail(_ s: String) { model.begin(); model.enter(.failed(s)); show(); hideLater(6) }
+    private func fail(_ s: String) { screen = mouseScreen; model.begin(); model.enter(.failed(s)); peek(); restLater(6) }
 
-    // MARK: window
+    // MARK: size and place
 
-    private func buildPanel() {
-        // Never takes focus, so the text field you were in still has the cursor when you press ⌘V.
-        panel = NSPanel(contentRect: .init(x: 0, y: 0, width: 760, height: 600), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        panel.isOpaque = false; panel.backgroundColor = .clear; panel.hasShadow = false
-        panel.level = .statusBar; panel.hidesOnDeactivate = false
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
+    /// The size picked last is the size the next prompt starts in.
+    private var small: Bool {
+        get { UserDefaults.standard.bool(forKey: "small") }
+        set { UserDefaults.standard.set(newValue, forKey: "small") }
     }
-
-    private func show() {
-        hideTimer?.invalidate()
-        let root = VStack(spacing: 0) {
-            Card(m: model, act: .init(stop: { [weak self] in self?.stop() }, copy: { [weak self] in self?.copyShown() },
-                                      retry: { [weak self] in self.map { $0.start($0.lastDraft) } }, close: { [weak self] in self?.close() }))
-            Spacer(minLength: 0)
-        }.frame(maxWidth: .infinity)
-        let host = ClickThroughHost(rootView: root)
-        host.sizingOptions = [] // otherwise the window shrinks to the strip and drifts off centre
-        panel.contentView = host
-        let screen = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main ?? NSScreen.screens[0]
-        let f = screen.visibleFrame
-        // Flush with the menu bar, centred: it hangs from the top and leaves the work below free.
-        let end = NSRect(x: f.midX - 330, y: f.maxY - 460, width: 660, height: 460)
-        if panel.isVisible && panel.alphaValue == 1 { return panel.setFrame(end, display: true) }
-        panel.setFrame(end.offsetBy(dx: 0, dy: 26), display: true)
-        panel.alphaValue = 0; panel.orderFrontRegardless()
-        NSAnimationContext.runAnimationGroup { $0.duration = 0.22; $0.timingFunction = .init(name: .easeOut); panel.animator().alphaValue = 1; panel.animator().setFrame(end, display: true) }
+    /// On: it is always at the top, in one size or the other. Off: it leaves once the prompt is ready.
+    private var keep: Bool {
+        get { UserDefaults.standard.object(forKey: "keep") as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: "keep") }
     }
-    private func hide() {
-        hideTimer?.invalidate(); hideTimer = nil
-        let id = run
-        NSAnimationContext.runAnimationGroup({ $0.duration = 0.2; panel.animator().alphaValue = 0 }) {
-            MainActor.assumeIsolated { if self.run == id { self.panel.orderOut(nil); self.panel.contentView = nil; self.model.open = false } } // stops the animation clock
+    private func expand() { small = false; returnTo = nil; go(.strip) }
+    private func shrink() { small = true; returnTo = nil; settle(); go(.mini) }
+    /// Shows the strip for a message that does not fit in the small size, then goes back.
+    private func peek() {
+        if model.form != .strip { returnTo = model.form }
+        go(.strip)
+    }
+    /// A message that has been read makes way for the last result.
+    private func settle() {
+        guard case .failed = model.phase else { return }
+        model.begin(); model.text = lastResult; model.enter(lastResult.isEmpty ? .idle : .done); model.resting = true
+    }
+    private func restLater(_ s: Double) {
+        restTimer?.invalidate()
+        restTimer = .scheduledTimer(withTimeInterval: s, repeats: false) { _ in
+            MainActor.assumeIsolated {
+                if self.model.form == .strip, self.model.hovering || self.model.open, self.returnTo != nil || !self.keep { return self.restLater(2) }
+                if !self.model.busy { self.model.resting = true }
+                if !self.keep { self.returnTo = nil; self.settle(); return self.go(.hidden) }
+                if let back = self.returnTo { self.returnTo = nil; self.settle(); self.go(back) }
+            }
         }
     }
-    private func hideLater(_ s: Double) {
-        hideTimer?.invalidate()
-        hideTimer = .scheduledTimer(withTimeInterval: s, repeats: false) { _ in
-            MainActor.assumeIsolated { if self.model.hovering || self.model.open { self.hideLater(2) } else { self.hide() } }
+
+    private func buildPanels() {
+        func make<V: View>(_ root: V) -> NSPanel {
+            // Never takes focus, so the text field you were in still has the cursor when you press ⌘V.
+            let p = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+            p.isOpaque = false; p.backgroundColor = .clear; p.hasShadow = false
+            p.level = .statusBar; p.hidesOnDeactivate = false
+            // On every Space and over full-screen apps, and it stays put while you swipe between them.
+            p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+            let host = ClickThroughHost(rootView: root)
+            host.sizingOptions = [] // otherwise the window shrinks to the strip and drifts off centre
+            p.contentView = host
+            return p
+        }
+        panel = make(VStack(spacing: 0) {
+            Card(m: model, act: .init(stop: { [weak self] in self?.stop() }, copy: { [weak self] in self?.copyShown() },
+                                      retry: { [weak self] in self.map { $0.start($0.lastDraft) } }, toggle: { [weak self] in self?.toggleOpen() },
+                                      shrink: { [weak self] in self?.shrink() }, close: { [weak self] in self?.close() }))
+            Spacer(minLength: 0)
+        }.frame(maxWidth: .infinity))
+        mini = make(Mini(m: model) { [weak self] in self?.expand() })
+        model.resized = { [weak self] in self?.placeMini() }
+    }
+
+    private var mouseScreen: NSScreen { NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main ?? NSScreen.screens[0] }
+
+    @objc private func place() {
+        guard let now = NSScreen.screens.first(where: { $0.number == screen.number }) ?? NSScreen.main else { return }
+        screen = now
+        panel.setFrame(stripFrame, display: true); placeMini()
+    }
+    /// Flush with the menu bar, centred. No larger than it has to be, because it can stay there for hours.
+    private var stripFrame: NSRect {
+        let size = model.open ? NSSize(width: 660, height: 440) : NSSize(width: 530, height: 96)
+        let top = min(screen.visibleFrame.maxY, screen.frame.maxY - screen.safeAreaInsets.top)
+        return .init(x: screen.frame.midX - size.width / 2, y: top - size.height, width: size.width, height: size.height)
+    }
+    /// Inside the menu bar: around the camera housing where there is one, otherwise in the middle.
+    private func placeMini() {
+        var left = screen.frame.midX, height = NSStatusBar.system.thickness
+        model.gap = 0
+        if let l = screen.auxiliaryTopLeftArea, let r = screen.auxiliaryTopRightArea, screen.safeAreaInsets.top > 0 {
+            model.gap = r.minX - l.maxX; left = l.maxX - Mini.face; height = screen.safeAreaInsets.top
+        } else { left -= (Mini.face + model.wordWidth) / 2 }
+        mini.setFrame(.init(x: left, y: screen.frame.maxY - height, width: Mini.face + model.gap + model.wordWidth, height: height), display: true)
+    }
+
+    private func go(_ form: Form) {
+        let was = model.form
+        if form != .strip { model.open = false }
+        model.form = form; model.wake(); place()
+        guard form != was else { return }
+        fade(mini, in: form == .mini)
+        fade(panel, in: form == .strip)
+        if form == .hidden { restTimer?.invalidate() }
+    }
+    private func fade(_ p: NSPanel, in shown: Bool) {
+        guard shown || p.isVisible else { return }
+        let end = p.frame, slides = shown && p === panel && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        if shown {
+            p.alphaValue = 0
+            if slides { p.setFrame(end.offsetBy(dx: 0, dy: 26), display: true) }
+            p.orderFrontRegardless()
+        }
+        NSAnimationContext.runAnimationGroup({
+            $0.duration = 0.2; $0.timingFunction = .init(name: .easeOut)
+            p.animator().alphaValue = shown ? 1 : 0
+            if slides { p.animator().setFrame(end, display: true) }
+        }) { MainActor.assumeIsolated { if !shown, self.model.form != (p === self.panel ? .strip : .mini) { p.orderOut(nil) } } }
+    }
+
+    /// The window grows before the strip does and shrinks after it, so nothing is cut off on the way.
+    private func toggleOpen() {
+        guard !model.text.isEmpty else { return }
+        let motion: Animation? = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.86)
+        if model.open {
+            withAnimation(motion) { model.open = false }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { if !self.model.open { self.place() } }
+        } else {
+            let f = stripFrame
+            panel.setFrame(.init(x: screen.frame.midX - 330, y: f.maxY - 440, width: 660, height: 440), display: true)
+            withAnimation(motion) { model.open = true }
         }
     }
 
@@ -129,7 +215,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             MainActor.assumeIsolated { (NSApp.delegate as? AppDelegate)?.trigger() }; return noErr
         }, 1, &spec, nil, nil)
         let r = RegisterEventHotKey(UInt32(kVK_ANSI_D), UInt32(controlKey | optionKey), EventHotKeyID(signature: 0x44555A45, id: 1), GetApplicationEventTarget(), 0, &hotKey)
-        if r != noErr { fail(L("⌃⌥D başqa app tərəfindən tutulub. Yuxarıdakı menyudan istifadə et.", "Another app uses ⌃⌥D. Use the menu bar icon instead.")) }
+        if r != noErr { fail("Another app uses ⌃⌥D. Use the menu bar icon instead.") }
     }
 
     private func buildMenu() {
@@ -152,22 +238,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             i.target = self; i.state = on ? .on : .off; i.representedObject = value
             menu.addItem(i)
         }
-        add(L("Son kopyalananı düzəlt", "Fix what I copied"), #selector(trigger))
+        add("Fix what I copied", #selector(trigger))
         menu.items[0].keyEquivalent = "d"; menu.items[0].keyEquivalentModifierMask = [.control, .option]
         if !lastResult.isEmpty {
-            add(L("Son nəticəni kopyala", "Copy last result"), #selector(copyResult)); add(L("İlkin mətnimi kopyala", "Copy my original text"), #selector(copyDraft))
+            add("Copy last result", #selector(copyResult)); add("Copy my original text", #selector(copyDraft))
         }
         menu.addItem(.separator())
         let e = Engine.shared
-        add(L("Nəticə yazdığım dildə", "Result in the language I wrote"), #selector(setLanguage), on: e.language == "same", value: "same")
-        add(L("Nəticə ingiliscə", "Result in English"), #selector(setLanguage), on: e.language == "en", value: "en")
+        add("Result in the language I wrote", #selector(setLanguage), on: e.language == "same", value: "same")
+        add("Result in English", #selector(setLanguage), on: e.language == "en", value: "en")
         menu.addItem(.separator())
-        add(L("Hazır olanda özü yapışdırsın", "Paste it for me when ready"), #selector(togglePaste), on: Paster.pasteOn)
-        if Paster.pasteOn { add(L("Sonra özü göndərsin (Enter)", "Then send it (Enter)"), #selector(toggleSend), on: Paster.sendOn) }
+        add("Paste it for me when ready", #selector(togglePaste), on: Paster.pasteOn)
+        if Paster.pasteOn { add("Then send it (Enter)", #selector(toggleSend), on: Paster.sendOn) }
         menu.addItem(.separator())
-        add(L("Mac açılanda başlasın", "Open at login"), #selector(toggleLogin), on: SMAppService.mainApp.status == .enabled)
-        add(L("Interface in English", "İnterfeys azərbaycanca"), #selector(toggleInterface))
-        add(L("Çıx", "Quit"), #selector(quit))
+        add("Always keep at the top", #selector(toggleKeep), on: keep)
+        add("Open at login", #selector(toggleLogin), on: SMAppService.mainApp.status == .enabled)
+        add("Quit", #selector(quit))
     }
     @objc private func copyResult() { copy(lastResult) }
     @objc private func copyDraft() { copy(lastDraft) }
@@ -179,13 +265,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         Paster.pasteOn.toggle(); if !Paster.pasteOn { Paster.sendOn = false }
         if Paster.pasteOn { Paster.askPermission() }
     }
-    @objc private func toggleInterface() { interfaceIsAzerbaijani.toggle() }
+    @objc private func toggleKeep() {
+        keep.toggle()
+        if keep { if model.form == .hidden { go(small || model.phase == .idle ? .mini : .strip) } } else if !model.busy { go(.hidden) }
+    }
     @objc private func toggleSend() { Paster.sendOn.toggle() }
     @objc private func toggleLogin() {
         do { if SMAppService.mainApp.status == .enabled { try SMAppService.mainApp.unregister() } else { try SMAppService.mainApp.register() } }
         catch { fail(error.localizedDescription) }
     }
     @objc private func quit() { NSApp.terminate(nil) }
+}
+
+private extension NSScreen {
+    var number: NSNumber? { deviceDescription[.init("NSScreenNumber")] as? NSNumber }
 }
 
 /// Buttons work on the first click even though the panel never becomes the active window.
