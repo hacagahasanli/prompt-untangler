@@ -81,6 +81,11 @@ jobs:
           cat > notes.md <<EOF
           Copy a messy prompt, press a shortcut, paste a clear one. You need [Claude Code](https://code.claude.com/docs/en/setup), installed and signed in.
 
+          **New in 1.1**
+          - It stays at the top on every Mac Space, Windows desktop and full-screen app. Turn off *Always keep at the top* in the menu if you would rather it left when done.
+          - Press **–** to shrink it to a tiny ball of thread at the top edge; click the ball to bring it back.
+          - The interface is now English only. Prompts still come back in the language you wrote them in.
+
           **Windows 10 or 11 (64-bit):** download PromptUntangler.exe below and open it. It is not code-signed, so Windows may warn you: choose **More info**, then **Run anyway**. Copy a prompt and press **Ctrl+Alt+D**.
 
           **Mac:** build it with the [steps in the README](https://github.com/$GITHUB_REPOSITORY#mac).
