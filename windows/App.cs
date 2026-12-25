@@ -11,6 +11,8 @@ namespace PromptUntangler;
 public sealed class Settings
 {
     public string Language { get; set; } = "same";
+    /// The user's own line of work, the one Ctrl+Alt+D writes for.
+    public string Category { get; set; } = "general";
     public bool Paste { get; set; }
     public bool Send { get; set; }
     public bool Greeted { get; set; }
@@ -53,8 +55,9 @@ public static class Program
         using var error = new StreamWriter(Console.OpenStandardError(), new UTF8Encoding(false));
         var draft = input.ReadToEnd();
         var e = new Engine { Language = args.SkipWhile(a => a != "--language").Skip(1).FirstOrDefault() ?? Settings.Current.Language };
-        if (args.Contains("--dry")) { output.WriteLine(Engine.Message(Shield.Seal(draft.Trim()), e.Language)); return 0; }
-        try { output.WriteLine(e.Write(draft, _ => { }).GetAwaiter().GetResult()); return 0; }
+        var category = Category.Named(args.SkipWhile(a => a != "--category").Skip(1).FirstOrDefault() ?? Settings.Current.Category);
+        if (args.Contains("--dry")) { output.WriteLine(Engine.Message(Shield.Seal(draft.Trim()), e.Language, category)); return 0; }
+        try { output.WriteLine(e.Write(draft, category, _ => { }).GetAwaiter().GetResult()); return 0; }
         catch (Exception x) when (x is Failure or IOException or System.ComponentModel.Win32Exception) { error.WriteLine(x.Message); return 1; }
     }
 }
@@ -76,21 +79,30 @@ public sealed class Tool : IDisposable
     private bool resting = true;
     private static Settings Saved => Settings.Current;
     private string lastDraft = "", lastResult = "";
+    private Category made = Category.Named(null); // what the last result was written as
+    private readonly HashSet<string> hotKeys = [];
+    private static Category Mine { get => Category.Named(Saved.Category); set { Saved.Category = value.Id; Saved.Save(); } }
 
     public Tool(Application app)
     {
         this.app = app;
-        strip.Stop += Stop; strip.Dismiss += Close; strip.Shrink += Shrink; strip.Changed += Tell; mini.Expand += Expand; strip.Copy += CopyShown; strip.Retry += () => Start(lastDraft);
-rest.Tick += (_, _) => Rest();
+        strip.Stop += Stop; strip.Dismiss += Close; strip.Shrink += Shrink; strip.Changed += Tell; mini.Expand += Expand; strip.Copy += CopyShown; strip.Retry += () => Start(lastDraft, made); strip.Choose += Choose;
+        strip.Shortcut = Shortcut; strip.For(Mine);
+        rest.Tick += (_, _) => Rest();
         SystemEvents.DisplaySettingsChanged += Moved;
         refresh.Tick += (_, _) => Task.Run(engine.Reset); refresh.Start();
         BuildTray();
         strip.Closable = !Saved.Keep; strip.Settle("");
         if (Saved.Keep) Go(Form.Mini);
         keys = new HwndSource(new HwndSourceParameters("PromptUntanglerKeys") { ParentWindow = -3 }); // a window that only receives messages
-        keys.AddHook((IntPtr _, int m, IntPtr _, IntPtr l, ref bool handled) => { if (m == Native.WmHotKey) { handled = true; Trigger(); } else if (m == Native.WmInput) paster!.Heard(l); return IntPtr.Zero; });
+        keys.AddHook((IntPtr _, int m, IntPtr w, IntPtr l, ref bool handled) => { if (m == Native.WmHotKey) { handled = true; Fix((int)w > 1 ? Category.All[(int)w - 1] : null); } else if (m == Native.WmInput) paster!.Heard(l); return IntPtr.Zero; });
         paster = new(keys.Handle);
         Task.Run(engine.Warm);
+        for (var n = 1; n < Category.All.Count; n++) // the first, General, has no key of its own
+        {
+            var key = Category.All[n].Key;
+            if (!Native.Types(key[0]) && Native.RegisterHotKey(keys.Handle, n + 1, Native.ModControl | Native.ModAlt | Native.ModNoRepeat, key[0])) hotKeys.Add(key);
+        }
         if (!Native.RegisterHotKey(keys.Handle, 1, Native.ModControl | Native.ModAlt | Native.ModNoRepeat, 'D'))
             app.Dispatcher.BeginInvoke(() => Fail("Another app uses Ctrl+Alt+D. Use the icon next to the clock instead."));
         else if (!Settings.Current.Greeted)
@@ -101,31 +113,48 @@ rest.Tick += (_, _) => Rest();
         }
     }
 
-    public void Trigger()
+    private string Shortcut(Category c) => hotKeys.Contains(c.Key) ? "Ctrl+Alt+" + c.Key : "";
+
+    public void Trigger() => Fix(null);
+    /// `once` is a category for this prompt only; without it the user's own category is used.
+    private void Fix(Category? once)
     {
-        if (strip.Busy) { Stop(); return; }
+        var other = once is not null && once.Id != made.Id;
+        if (strip.Busy) { if (other) Start(lastDraft, once!, true); else Stop(); return; }
         if (Board.Concealed) { Fail("What you copied is marked as a password, so I didn't read it."); return; }
         var text = Board.Read();
+        if (lastResult.Length > 0 && text == lastResult && other && lastDraft.Length > 0) { Start(lastDraft, once!, true); return; }
         if (lastResult.Length > 0 && text == lastResult) // our own output: show it again, do not rewrite a rewrite
         {
             if (form == Form.Strip) { if (Saved.Keep) Shrink(); else Close(); return; }
             Expand(); RestLater(6); return;
         }
         if (text.Length == 0) { Fail("Copy your prompt first (Ctrl+C), then press Ctrl+Alt+D."); return; }
-        Start(text);
+        Start(text, once ?? Mine);
     }
 
-    private async void Start(string text)
+    /// Picked in the strip: it stays, and the prompt in hand is written again for it.
+    private void Choose(Category c)
+    {
+        Mine = c; strip.For(c);
+        var copied = Board.Concealed ? "" : Board.Read();
+        var inHand = strip.Busy || (copied.Length > 0 && (copied == lastResult || copied == lastDraft)); // otherwise the user has moved on
+        if (c.Id != made.Id && inHand && lastDraft.Length > 0) Start(lastDraft, c, true);
+    }
+
+    /// `again`: the same draft for another category. It is never pasted: the first version may already be in there, or sent.
+    private async void Start(string text, Category category, bool again = false)
     {
         var id = ++run; engine.Cancel();
         var stamp = Board.Stamp;
-        paster.Remember();
+        if (again) paster.Forget(); else paster.Remember();
+        made = category;
         lastDraft = text; lastResult = "";
-        rest.Stop(); returnTo = null; resting = false; strip.Begin(); Go(Saved.Small ? Form.Mini : Form.Strip);
+        rest.Stop(); returnTo = null; resting = false; strip.Begin(); strip.For(category); Go(Saved.Small ? Form.Mini : Form.Strip);
         var drawn = DateTime.MinValue;
         try
         {
-            var result = await Task.Run(() => engine.Write(text, partial =>
+            var result = await Task.Run(() => engine.Write(text, category, partial =>
             {
                 // At most 12 updates a second: the eye gains nothing from more, the layout costs.
                 if (DateTime.UtcNow - drawn < TimeSpan.FromMilliseconds(80)) return;
@@ -138,7 +167,7 @@ rest.Tick += (_, _) => Rest();
             // Never overwrite something the user copied in the meantime.
             if (Board.Stamp != stamp && Board.Read() != text) strip.Enter(Phase.Done, "Ready, but you copied something else");
             else if (!Board.Write(result)) strip.Enter(Phase.Done, "Ready, but the clipboard is busy");
-            else strip.Enter(Phase.Done, paster.Deliver(text));
+            else strip.Enter(Phase.Done, again ? "" : paster.Deliver(text));
             if (strip.Note.Length > 0 && !strip.Note.StartsWith("Pasted")) Peek(); // worth reading in full
             RestLater(8);
         }
@@ -170,14 +199,14 @@ rest.Tick += (_, _) => Rest();
     {
         rest.Stop();
         if (form == Form.Strip && (strip.IsMouseOver || strip.Open) && (returnTo is not null || !Saved.Keep)) { RestLater(2); return; }
-        if (!strip.Busy) { resting = true; Tell(); }
+        if (!strip.Busy) { resting = true; strip.For(Mine); Tell(); }
         if (!Saved.Keep) { returnTo = null; Settle(); Go(Form.Hidden); }
         else if (returnTo is { } back) { returnTo = null; Settle(); Go(back); }
     }
     /// Keeps the small size in step with the strip, whichever of the two is showing.
     private void Tell() => mini.Set(strip.Phase, resting ? "" : strip.Phase switch
     {
-        Phase.Thinking => "Reading", Phase.Writing => "Writing", Phase.Stopped => "Stopped", Phase.Failed => "Failed",
+        Phase.Thinking => strip.Category.Guide.Length == 0 ? "Reading" : strip.Category.Name, Phase.Writing => "Writing", Phase.Stopped => "Stopped", Phase.Failed => "Failed",
         Phase.Done => strip.Note.StartsWith("Pasted") ? "Pasted" : "Ready", _ => "",
     }, strip.Shown.Length);
     private void Moved(object? _, EventArgs e) => app.Dispatcher.BeginInvoke(() => { strip.Replace(); mini.Replace(); });
@@ -216,8 +245,18 @@ rest.Tick += (_, _) => Rest();
         void Line() => menu.Items.Add(new Forms.ToolStripSeparator());
         Add("Fix what I copied", Trigger);
         ((Forms.ToolStripMenuItem)menu.Items[0]).ShortcutKeyDisplayString = "Ctrl+Alt+D";
+        foreach (var c in Category.All.Where(c => c.Key.Length > 0))
+        {
+            Add("Fix it as " + c.Name, () => Fix(c));
+            ((Forms.ToolStripMenuItem)menu.Items[^1]).ShortcutKeyDisplayString = Shortcut(c);
+        }
+        Line();
+        var own = new Forms.ToolStripMenuItem("My category: " + Mine.Name);
+        foreach (var c in Category.All) own.DropDownItems.Add(new Forms.ToolStripMenuItem(c.Name, null, (_, _) => { Mine = c; if (!strip.Busy) strip.For(c); }) { Checked = c.Id == Mine.Id });
+        menu.Items.Add(own);
         if (lastResult.Length > 0)
         {
+            Line();
             Add("Copy last result", () => Board.Write(lastResult));
             Add("Copy my original text", () => Board.Write(lastDraft));
         }
@@ -237,7 +276,8 @@ rest.Tick += (_, _) => Rest();
     public void Dispose()
     {
         SystemEvents.DisplaySettingsChanged -= Moved;
-        Native.UnregisterHotKey(keys.Handle, 1); keys.Dispose();
+        for (var n = 1; n <= Category.All.Count; n++) Native.UnregisterHotKey(keys.Handle, n);
+        keys.Dispose();
         tray.Visible = false; tray.Dispose(); engine.Shutdown();
     }
 }

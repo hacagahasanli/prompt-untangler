@@ -10,7 +10,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var screen = NSScreen.main ?? NSScreen.screens[0]
     private var returnTo: Form?
     private var status: NSStatusItem!
-    private var hotKey: EventHotKeyRef?
+    private var hotKeys: [String: EventHotKeyRef] = [:]
+    private var made = Category.named("general") // what the last result was written as
     private var run = 0
     private var restTimer: Timer?
     private var lastDraft = "", lastResult = ""
@@ -19,9 +20,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let board = ProcessInfo.processInfo.environment["UNTANGLER_BOARD"].map { NSPasteboard(name: .init($0)) } ?? .general
 
     func applicationDidFinishLaunching(_ n: Notification) {
+        model.category = mine
         buildPanels(); buildMenu()
         if keep { go(.mini) }
-        registerHotKey()
+        registerHotKeys()
         // Another Space, a full-screen app or a new display can move the top edge.
         NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(place), name: NSWorkspace.activeSpaceDidChangeNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(place), name: NSApplication.didChangeScreenParametersNotification, object: nil)
@@ -35,29 +37,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: the one action
 
-    @objc func trigger() {
-        if model.busy { return stop() }
+    @objc func trigger() { fix(as: nil) }
+    /// `once` is a category for this prompt only; without it the user's own category is used.
+    func fix(as once: Category?) {
+        let other = once != nil && once!.id != made.id
+        if model.busy { return other ? start(lastDraft, as: once!, again: true) : stop() }
         let text = board.string(forType: .string)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if !lastResult.isEmpty, text == lastResult, other, !lastDraft.isEmpty { return start(lastDraft, as: once!, again: true) }
         if !lastResult.isEmpty, text == lastResult { // our own output: show it again, do not rewrite a rewrite
             if model.form == .strip { return keep ? shrink() : close() }
             screen = mouseScreen; expand(); restLater(6); return
         }
         if board.types?.contains(.init("org.nspasteboard.ConcealedType")) == true { return fail("What you copied is marked as a password, so I didn't read it.") }
         guard !text.isEmpty else { return fail("Copy your prompt first (⌘C), then press ⌃⌥D.") }
-        start(text)
+        start(text, as: once ?? mine)
     }
 
-    private func start(_ text: String) {
+    /// `again`: the same draft for another category.
+    private func start(_ text: String, as category: Category, again: Bool = false) {
         run += 1; Engine.shared.cancel()
         let id = run, stamp = board.changeCount
-        paster.remember()
+        if again { paster.forget() } else { paster.remember() }
+        made = category; model.category = category
         lastDraft = text; lastResult = ""
         returnTo = nil; screen = mouseScreen
         model.begin(); go(small ? .mini : .strip)
         Task {
             var drawn = Date.distantPast
             do {
-                let result = try await Engine.shared.write(text) { partial in
+                let result = try await Engine.shared.write(text, as: category) { partial in
                     DispatchQueue.main.async { // at most 12 updates a second: the eye gains nothing from more, the layout costs
                         guard self.run == id, self.model.busy, Date().timeIntervalSince(drawn) > 0.08 else { return }
                         drawn = Date()
@@ -86,6 +94,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         model.copied = true; model.note = "Copied"; restLater(4)
     }
     private func fail(_ s: String) { screen = mouseScreen; model.begin(); model.enter(.failed(s)); peek(); restLater(6) }
+
+    /// The user's own category, the one ⌃⌥D uses.
+    private var mine: Category {
+        get { .named(UserDefaults.standard.string(forKey: "category") ?? "") }
+        set { UserDefaults.standard.set(newValue.id, forKey: "category") }
+    }
+    /// Picked in the strip: it stays, and the prompt in hand is written again for it.
+    private func choose(_ c: Category) {
+        mine = c; model.picking = false; model.category = c
+        let copied = board.string(forType: .string)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let inHand = model.busy || (!copied.isEmpty && (copied == lastResult || copied == lastDraft)) // otherwise the user has moved on
+        if c.id != made.id, inHand, !lastDraft.isEmpty { start(lastDraft, as: c, again: true) }
+    }
 
     // MARK: size and place
 
@@ -116,7 +137,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         restTimer = .scheduledTimer(withTimeInterval: s, repeats: false) { _ in
             MainActor.assumeIsolated {
                 if self.model.form == .strip, self.model.hovering || self.model.open, self.returnTo != nil || !self.keep { return self.restLater(2) }
-                if !self.model.busy { self.model.resting = true }
+                if !self.model.busy { self.model.resting = true; self.model.category = self.mine }
                 if !self.keep { self.returnTo = nil; self.settle(); return self.go(.hidden) }
                 if let back = self.returnTo { self.returnTo = nil; self.settle(); self.go(back) }
             }
@@ -138,8 +159,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         panel = make(VStack(spacing: 0) {
             Card(m: model, act: .init(stop: { [weak self] in self?.stop() }, copy: { [weak self] in self?.copyShown() },
-                                      retry: { [weak self] in self.map { $0.start($0.lastDraft) } }, toggle: { [weak self] in self?.toggleOpen() },
-                                      shrink: { [weak self] in self?.shrink() }, close: { [weak self] in self?.close() }))
+                                      retry: { [weak self] in self.map { $0.start($0.lastDraft, as: $0.made) } }, toggle: { [weak self] in self?.toggleOpen() },
+                                      shrink: { [weak self] in self?.shrink() }, close: { [weak self] in self?.close() },
+                                      choose: { [weak self] in self?.choose($0) }))
             Spacer(minLength: 0)
         }.frame(maxWidth: .infinity))
         mini = make(Mini(m: model) { [weak self] in self?.expand() })
@@ -155,7 +177,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     /// Flush with the menu bar, centred. No larger than it has to be, because it can stay there for hours.
     private var stripFrame: NSRect {
-        let size = model.open ? NSSize(width: 660, height: 440) : NSSize(width: 530, height: 96)
+        let size = model.open ? NSSize(width: 660, height: 440) : NSSize(width: 570, height: 96)
         let top = min(screen.visibleFrame.maxY, screen.frame.maxY - screen.safeAreaInsets.top)
         return .init(x: screen.frame.midX - size.width / 2, y: top - size.height, width: size.width, height: size.height)
     }
@@ -171,7 +193,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func go(_ form: Form) {
         let was = model.form
-        if form != .strip { model.open = false }
+        if form != .strip { model.open = false; model.picking = false }
         model.form = form; model.wake(); place()
         guard form != was else { return }
         fade(mini, in: form == .mini)
@@ -209,13 +231,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: shortcut and menu
 
-    private func registerHotKey() {
+    private func registerHotKeys() {
         var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
-        InstallEventHandler(GetApplicationEventTarget(), { _, _, _ in
-            MainActor.assumeIsolated { (NSApp.delegate as? AppDelegate)?.trigger() }; return noErr
+        InstallEventHandler(GetApplicationEventTarget(), { _, event, _ in
+            var id = EventHotKeyID()
+            GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID), nil, MemoryLayout<EventHotKeyID>.size, nil, &id)
+            let n = Int(id.id)
+            MainActor.assumeIsolated { (NSApp.delegate as? AppDelegate)?.fix(as: n > 0 && n < Category.all.count ? Category.all[n] : nil) }; return noErr
         }, 1, &spec, nil, nil)
-        let r = RegisterEventHotKey(UInt32(kVK_ANSI_D), UInt32(controlKey | optionKey), EventHotKeyID(signature: 0x44555A45, id: 1), GetApplicationEventTarget(), 0, &hotKey)
-        if r != noErr { fail("Another app uses ⌃⌥D. Use the menu bar icon instead.") }
+        let codes = ["": kVK_ANSI_D, "G": kVK_ANSI_G, "B": kVK_ANSI_B, "W": kVK_ANSI_W]
+        for (n, c) in Category.all.enumerated() { // the first one, General, has no key of its own: its place is ⌃⌥D
+            var ref: EventHotKeyRef?
+            if let code = codes[c.key], RegisterEventHotKey(UInt32(code), UInt32(controlKey | optionKey), EventHotKeyID(signature: 0x44555A45, id: UInt32(n)), GetApplicationEventTarget(), 0, &ref) == noErr { hotKeys[c.key] = ref }
+        }
+        if hotKeys[""] == nil { fail("Another app uses ⌃⌥D. Use the menu bar icon instead.") }
     }
 
     private func buildMenu() {
@@ -240,7 +269,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         add("Fix what I copied", #selector(trigger))
         menu.items[0].keyEquivalent = "d"; menu.items[0].keyEquivalentModifierMask = [.control, .option]
+        for c in Category.all where !c.key.isEmpty {
+            add("Fix it as \(c.name)", #selector(triggerOnce), value: c.id)
+            if hotKeys[c.key] != nil { menu.items.last!.keyEquivalent = c.key.lowercased(); menu.items.last!.keyEquivalentModifierMask = [.control, .option] }
+        }
+        let own = NSMenuItem(title: "My category: \(mine.name)", action: nil, keyEquivalent: ""), choices = NSMenu()
+        for c in Category.all {
+            let i = NSMenuItem(title: c.name, action: #selector(setCategory), keyEquivalent: "")
+            i.target = self; i.state = c.id == mine.id ? .on : .off; i.representedObject = c.id; choices.addItem(i)
+        }
+        menu.addItem(.separator()); own.submenu = choices; menu.addItem(own)
         if !lastResult.isEmpty {
+            menu.addItem(.separator())
             add("Copy last result", #selector(copyResult)); add("Copy my original text", #selector(copyDraft))
         }
         menu.addItem(.separator())
@@ -255,6 +295,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         add("Open at login", #selector(toggleLogin), on: SMAppService.mainApp.status == .enabled)
         add("Quit", #selector(quit))
     }
+    @objc private func triggerOnce(_ i: NSMenuItem) { fix(as: .named(i.representedObject as! String)) }
+    @objc private func setCategory(_ i: NSMenuItem) { mine = .named(i.representedObject as! String); if !model.busy { model.category = mine } }
     @objc private func copyResult() { copy(lastResult) }
     @objc private func copyDraft() { copy(lastDraft) }
     @objc private func setLanguage(_ i: NSMenuItem) {

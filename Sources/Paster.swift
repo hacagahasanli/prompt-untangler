@@ -12,6 +12,9 @@ final class Paster {
 
     func remember() { app = NSWorkspace.shared.frontmostApplication; since = Date() }
 
+    /// A second version of the same draft is never pasted: the first may already be in there, or sent.
+    func forget() { app = nil }
+
     /// Returns what to tell the user; empty means "ready, press ⌘V".
     func deliver(draft: String) -> String {
         guard Self.pasteOn, let app else { return "" }

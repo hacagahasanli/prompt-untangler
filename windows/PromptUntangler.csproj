@@ -10,7 +10,7 @@
     <AssemblyName>PromptUntangler</AssemblyName>
     <Product>Prompt Untangler</Product>
     <AssemblyTitle>Prompt Untangler</AssemblyTitle>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <ApplicationIcon>icon.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <NoWarn>$(NoWarn);WFO0003</NoWarn>

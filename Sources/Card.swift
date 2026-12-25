@@ -9,6 +9,9 @@ final class CardModel: ObservableObject {
     @Published var note = ""
     @Published var open = false
     @Published var copied = false
+    /// The field the prompt is written for: the running one, at rest the user's own.
+    @Published var category = Category.named("general")
+    @Published var picking = false
     @Published var form = Form.hidden
     /// Nothing new to say: the small size drops its word.
     @Published var resting = true { didSet { if resting != oldValue { resized() } } }
@@ -22,7 +25,7 @@ final class CardModel: ObservableObject {
 
     var busy: Bool { phase == .thinking || phase == .writing }
 
-    func begin() { phase = .thinking; text = ""; note = ""; copied = false; open = false; mess = 1; started = Date(); changed = started; last = started }
+    func begin() { phase = .thinking; text = ""; note = ""; copied = false; open = false; picking = false; mess = 1; started = Date(); changed = started; last = started }
     func enter(_ p: Phase) { phase = p; changed = Date(); resting = p == .idle; wake(); resized() }
     func wake() {
         sleep?.invalidate(); awake = true
@@ -34,14 +37,14 @@ final class CardModel: ObservableObject {
         if resting { return "" }
         switch phase {
         case .idle: return ""
-        case .thinking: return "Reading"
+        case .thinking: return category.guide.isEmpty ? "Reading" : category.name // which field it understood
         case .writing: return "Writing"
         case .done: return note.hasPrefix("Pasted") ? "Pasted" : "Ready"
         case .stopped: return "Stopped"
         case .failed: return "Failed"
         }
     }
-    var wordWidth: CGFloat { word.isEmpty ? 0 : 62 }
+    var wordWidth: CGFloat { word.isEmpty ? 0 : word.count > 8 ? 90 : 62 }
     var mood: Mascot.Mood {
         switch phase {
         case .idle, .thinking: return .curious
@@ -67,7 +70,7 @@ final class CardModel: ObservableObject {
     }
 }
 
-struct CardActions { let stop, copy, retry, toggle, shrink, close: () -> Void }
+struct CardActions { let stop, copy, retry, toggle, shrink, close: () -> Void; let choose: (Category) -> Void }
 
 /// A strip that hangs from the top edge of the screen. Small by default; opens to the full text on a click.
 struct Card: View {
@@ -80,16 +83,16 @@ struct Card: View {
     static let raw = Color(red: 1.0, green: 0.47, blue: 0.36)
     static let clean = Color(red: 0.42, green: 0.93, blue: 0.72)
 
-    private var width: CGFloat { m.open ? 600 : 470 }
+    private var width: CGFloat { m.open ? 600 : 510 }
 
     var body: some View {
         VStack(spacing: 0) {
-            strip
+            if m.picking { picker } else { strip }
             if m.open && !shownText.isEmpty { full.transition(.opacity) }
         }
         .frame(width: width)
         .background(shape.fill(Self.ink).shadow(color: .black.opacity(0.35), radius: 14, y: 6))
-        .onHover { m.hovering = $0 }
+        .onHover { m.hovering = $0; if !$0 { m.picking = false } }
         .padding(.horizontal, 30).padding(.bottom, 30)
         .environment(\.colorScheme, .dark)
     }
@@ -107,6 +110,7 @@ struct Card: View {
             }
             .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 76).padding(.bottom, 4)
             .frame(maxHeight: .infinity).contentShape(Rectangle()).onTapGesture(perform: act.toggle)
+            if showsCategory { chip }
             if m.busy { icon("stop.fill", "Stop", Self.raw, act.stop) }
             if m.phase == .stopped { icon("arrow.clockwise", "Start again", Self.clean, act.retry) }
             if !m.busy && !m.text.isEmpty { icon(m.copied ? "checkmark" : "doc.on.doc", "Copy", Self.clean, act.copy) }
@@ -116,6 +120,37 @@ struct Card: View {
         }
         .padding(.trailing, 12).frame(height: 66)
         .background(figure.allowsHitTesting(false))
+    }
+
+    /// Messages need the room more than the category does.
+    private var showsCategory: Bool {
+        if case .failed = m.phase { return false }
+        return m.note.isEmpty || m.copied || m.note.hasPrefix("Pasted")
+    }
+    private var chip: some View {
+        pill(m.category.name, chosen: false) { m.picking = true }
+            .help("Category: what kind of work the prompt is for").accessibilityLabel("Category: \(m.category.name)").accessibilityHint("Shows the other categories").padding(.trailing, 4)
+    }
+    /// One click on the category, one on the new one. No menu, so nothing takes the focus.
+    private var picker: some View {
+        HStack(spacing: 6) {
+            ForEach(Category.all, id: \.id) { c in
+                pill(c.name, chosen: c.id == m.category.id) { act.choose(c) }
+                    .help(c.key.isEmpty ? "Any topic" : "\(c.name). For one prompt only: ⌃⌥\(c.key)")
+                    .accessibilityAddTraits(c.id == m.category.id ? .isSelected : [])
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.leading, 76).padding(.bottom, 4).frame(height: 66)
+        .background(figure.allowsHitTesting(false))
+        .contentShape(Rectangle()).onTapGesture { m.picking = false }
+    }
+    private func pill(_ title: String, chosen: Bool, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title).font(.system(size: 11.5, weight: .semibold)).foregroundColor(chosen ? Self.ink : Self.paper.opacity(0.85)).fixedSize()
+                .padding(.horizontal, 10).frame(height: 26).background(Capsule().fill(chosen ? Self.clean : Self.paper.opacity(0.1)))
+                .frame(height: 44).contentShape(Rectangle())
+        }.buttonStyle(.plain)
     }
 
     private func icon(_ name: String, _ title: String, _ color: Color, _ action: @escaping () -> Void) -> some View {

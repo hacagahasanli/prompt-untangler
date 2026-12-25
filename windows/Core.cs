@@ -14,20 +14,33 @@ public sealed class Failure(string message) : Exception(message);
 /// The prompt lives in one place, Sources/Rules.swift. It is embedded at build time and read from there.
 public static class Rules
 {
-    public static string For(string language)
+    public static string For(string language) => From(Source(), language);
+    public static string Source()
     {
         using var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("Rules.swift")!;
-        return From(new StreamReader(s, Encoding.UTF8).ReadToEnd(), language);
+        return new StreamReader(s, Encoding.UTF8).ReadToEnd().Replace("\r\n", "\n");
     }
 
     public static string From(string swift, string language)
     {
-        swift = swift.Replace("\r\n", "\n");
         var prompt = Regex.Match(swift, "\"\"\"\n([\\s\\S]*?)\n\"\"\"");
         var rule = Regex.Match(swift, language == "en" ? "^\\s*\\? \"(.*)\"$" : "^\\s*: \"(.*)\"$", RegexOptions.Multiline);
         if (!prompt.Success || !rule.Success || !prompt.Groups[1].Value.Contains("LANGUAGE_RULE")) throw new Failure("Rules.swift has changed shape.");
         return prompt.Groups[1].Value.Replace("LANGUAGE_RULE", rule.Groups[1].Value);
     }
+}
+
+/// The user's line of work, read from the same file as the rules.
+public sealed record Category(string Id, string Name, string Key, string Guide)
+{
+    private static readonly string Swift = Rules.Source(), Limits = Part("let fieldRule = \"\"\"\n([\\s\\S]*?)\n\"\"\"");
+    public static readonly IReadOnlyList<Category> All = Regex.Matches(Swift, "Category\\(id: \"(\\w+)\", name: \"(\\w+)\", key: \"(\\w?)\", guide: \"\"\"\n([\\s\\S]*?)\n\"\"\"")
+        .Select(m => new Category(m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value, m.Groups[4].Value.Trim())).ToList();
+    public static Category Named(string? id) => All.FirstOrDefault(c => c.Id == id) ?? All[0];
+    private static string Part(string pattern) => Regex.Match(Swift, pattern) is { Success: true } m ? m.Groups[1].Value : throw new Failure("Rules.swift has changed shape.");
+
+    /// What goes in front of the draft.
+    public string Field => Guide.Length == 0 ? "" : $"<field name=\"{Name}\">\n{Guide}\n\n{Limits}\n</field>\n\n";
 }
 
 /// Keeps secrets out of what is sent, and keeps blocks the model must not touch intact.
@@ -208,12 +221,12 @@ public sealed class Engine
     public void Cancel() { lock (gate) { active?.Stop(); active = null; } }
     public void Shutdown() { lock (gate) { spare?.Stop(); spare = null; } Cancel(); }
 
-    public static string Message(Shield.Sealed hidden, string language) =>
-        (hidden.Notes.Count > 0 ? $"<hidden>\n{string.Join("\n", hidden.Notes)}\n</hidden>\n\n" : "")
+    public static string Message(Shield.Sealed hidden, string language, Category category) =>
+        category.Field + (hidden.Notes.Count > 0 ? $"<hidden>\n{string.Join("\n", hidden.Notes)}\n</hidden>\n\n" : "")
         + $"<draft>\n{hidden.Text}\n</draft>\n\nWrite the master prompt for this draft. Output only that message." + (language == "en" ? " Write it in English." : "");
 
     /// The draft becomes a master prompt.
-    public async Task<string> Write(string draft, Action<string> onText, CancellationToken stop = default)
+    public async Task<string> Write(string draft, Category category, Action<string> onText, CancellationToken stop = default)
     {
         draft = draft.Replace("\r\n", "\n").Trim();
         if (draft.Length < 2) throw new Failure("There is no text.");
@@ -229,7 +242,7 @@ public sealed class Engine
                 worker = spare?.Ready == true ? spare : new Worker(Language);
                 spare = null; active = worker;
             }
-            var body = (await worker.Ask(Message(hidden, Language) + extra, onText)).Trim();
+            var body = (await worker.Ask(Message(hidden, Language, category) + extra, onText)).Trim();
             var lost = Shield.Missing(hidden.Text, body);
             if (lost.Count == 0 && Shield.Unseal(body, hidden) is { } whole) return whole;
             extra = "\n\nImportant: keep each of these exactly once: " + string.Join(", ", lost.Concat(hidden.Parts.Select((_, n) => $"⟦{n + 1}⟧")));

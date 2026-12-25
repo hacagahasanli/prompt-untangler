@@ -1,5 +1,5 @@
 """Drives the real app on a real Windows desktop: Notepad, the shortcut, the clipboard, the mouse.
-Usage: python window_test.py <PromptUntangler.exe> <folder for screenshots> <flow|limits|paste|tray|size>   (needs pywin32, pillow and pywinauto; takes over the desktop)"""
+Usage: python window_test.py <PromptUntangler.exe> <folder for screenshots> <flow|limits|paste|tray|size|category>   (needs pywin32, pillow and pywinauto; takes over the desktop)"""
 import ctypes, json, os, subprocess, sys, time
 import win32api, win32clipboard as cb, win32con, win32gui, win32process
 from PIL import ImageGrab
@@ -23,7 +23,7 @@ def keys(*vks):
     for vk in vks: win32api.keybd_event(vk, 0, 0, 0); time.sleep(0.02)
     for vk in reversed(vks): win32api.keybd_event(vk, 0, win32con.KEYEVENTF_KEYUP, 0); time.sleep(0.02)
 CTRL, ALT = win32con.VK_CONTROL, win32con.VK_MENU
-def shortcut(): keys(CTRL, ALT, ord("D"))
+def shortcut(key="D"): keys(CTRL, ALT, ord(key))
 
 def board(write=None, mark=None):
     for _ in range(40):
@@ -120,8 +120,8 @@ def flow():
     time.sleep(9); check("open text stays", strip() is not None)
     check("clicking the strip leaves focus alone", win32gui.GetForegroundWindow() == pad)
     click(300, 30); time.sleep(0.3)
-    board("other"); click(444, 33); time.sleep(0.5); check("copy button", board() == result, board()[:40]); shot("5-copied")
-    click(546, 33); check("close button", wait(lambda: not strip(), 2))
+    board("other"); click(464, 33); time.sleep(0.5); check("copy button", board() == result, board()[:40]); shot("5-copied")
+    click(566, 33); check("close button", wait(lambda: not strip(), 2))
     shortcut(); time.sleep(0.8); check("own result is shown, not rewritten", strip() is not None and board() == result); shot("6-again")
     shortcut(); check("and closed on the next press", wait(lambda: not strip(), 2))
 
@@ -131,7 +131,7 @@ def limits():
     board(DRAFT); shortcut(); wait(lambda: board() != DRAFT, 14); result = board(); shortcut(); wait(lambda: not strip(), 3)
 
     # Stop, retry
-    board(DRAFT); shortcut(); time.sleep(2.2); click(478, 33); time.sleep(0.5); shot("7-stopped"); time.sleep(4)
+    board(DRAFT); shortcut(); time.sleep(2.2); click(498, 33); time.sleep(0.5); shot("7-stopped"); time.sleep(4)
     check("stop button keeps the draft", board() == DRAFT, board()[:40])
     wait(lambda: not strip(), 10); shortcut(); time.sleep(2); shortcut(); time.sleep(5); check("shortcut stops too", board() == DRAFT)
 
@@ -185,7 +185,7 @@ def tray():
     for n, how in enumerate(("left", "right")):
         found[0].click_input(button=how); time.sleep(1); shot(f"t-menu-{how}")
         items = [m.window_text() for w in d.windows(process=p.pid) for m in w.descendants(control_type="MenuItem")]
-        check(f"{how} click opens the menu", "Fix what I copied" in items and "Always keep at the top" in items and "Quit" in items, items)
+        check(f"{how} click opens the menu", "Fix what I copied" in items and "Fix it as Gaming" in items and "My category: General" in items and "Always keep at the top" in items and "Quit" in items, items)
         if how == "left": keys(win32con.VK_ESCAPE); time.sleep(0.5); found = found if found[0].is_visible() else found
     for w in d.windows(process=p.pid):
         for m in w.descendants(control_type="MenuItem"):
@@ -219,7 +219,7 @@ def size():
     time.sleep(4); c = cpu(); time.sleep(4); used = 100 * (cpu() - c) / 4; print(f"INFO  small at rest {used:.1f} % of one core"); check("costs nothing at rest", used < 2, used)
 
     board(DRAFT); focus(); away(); shortcut(); check("first prompt opens the strip", wait(strip, 2) and not small())
-    time.sleep(1.8); click(546, 33); check("shrinks while writing", wait(lambda: small() and not strip(), 2)); away(); shot("s-1-writing")
+    time.sleep(1.8); click(566, 33); check("shrinks while writing", wait(lambda: small() and not strip(), 2)); away(); shot("s-1-writing")
     check("keeps writing while small", wait(lambda: board() != DRAFT, 12)); result = board(); time.sleep(0.5); shot("s-2-ready")
     check("Notepad still has the focus", win32gui.GetForegroundWindow() == pad)
     time.sleep(9); check("small stays when ready", small() is not None and strip() is None); shot("s-3-rest"); check("size is remembered", saved()["Small"] is True)
@@ -234,11 +234,45 @@ def size():
 
     press_small(); check("click opens the strip", strip() is not None and small() is None); shot("s-6-strip")
     away(); time.sleep(9); check("the strip stays too", strip() is not None); check("that is remembered", saved()["Small"] is False)
-    click(512, 33); time.sleep(0.4)
+    click(532, 33); time.sleep(0.4)
     board("   "); shortcut(); time.sleep(0.5)
-    click(546, 33); wait(small, 2); shortcut(); check("a message opens the strip", wait(strip, 2)); away(); time.sleep(0.5); shot("s-7-message")
+    click(566, 33); wait(small, 2); shortcut(); check("a message opens the strip", wait(strip, 2)); away(); time.sleep(0.5); shot("s-7-message")
     check("and it shrinks again", wait(lambda: small() and not strip(), 12)); shot("s-8-after")
 
-{"size": size, "tray": tray, "flow": flow, "limits": limits, "paste": paste}[PART]()
+def category():
+    """Which kind of work the prompt is written for: the user's own, one shortcut for one prompt, or a pick in the strip."""
+    global p, result
+    from pywinauto import Desktop
+    d = Desktop(backend="uia"); FAKE = os.path.join(os.environ["TEMP"], "fake-claude.json")
+    def saved():
+        with open(os.path.join(DATA, "settings.json")) as f: return json.load(f)["Category"]
+    def sent():
+        with open(FAKE, encoding="utf-8") as f: s = json.load(f)["draft"]
+        return s.split('<field name="')[1].split('"')[0] if s.startswith("<field") else "none"
+    def buttons(): return d.window(handle=strip()).descendants(control_type="Button")
+    def press(name): # found by name, pressed with the real mouse
+        b = [b for b in buttons() if b.window_text().startswith(name)]
+        if not b: return check("button " + name, False, [x.window_text() for x in buttons()])
+        b[0].click_input(); time.sleep(0.5)
+    def done(): return wait(lambda: board() not in ("", DRAFT), 12)
+
+    settings(Keep=True, Category="gaming"); away(); p = start(); wait(small, 5); focus()
+    board(DRAFT); away(); shortcut(); check("own category is written for", done() and sent() == "Gaming", sent()); time.sleep(0.5); shot("c-1-gaming")
+    board(DRAFT); shortcut("W"); time.sleep(0.8); shot("c-2-copywriting"); check("Ctrl+Alt+W is for copywriting", done() and sent() == "Copywriting", sent())
+    check("for that prompt only", saved() == "gaming", saved()); time.sleep(0.5)
+    board(DRAFT); shortcut("G"); time.sleep(1.5); shortcut("B"); time.sleep(0.8); check("another category starts it again", sent() == "Development" and board() == DRAFT, sent()); check("and finishes", done())
+    time.sleep(0.5); asked = os.path.getmtime(FAKE); shortcut("B"); time.sleep(2); check("the same category does not rewrite", os.path.getmtime(FAKE) == asked)
+    if not strip():
+        l, t, r, _ = win32gui.GetWindowRect(small()); win32api.SetCursorPos(((l + r) // 2, t + 10)); time.sleep(0.2)
+        win32api.mouse_event(win32con.MOUSEEVENTF_LEFTDOWN, 0, 0); time.sleep(0.05); win32api.mouse_event(win32con.MOUSEEVENTF_LEFTUP, 0, 0); time.sleep(0.6)
+    press("Category"); shot("c-3-picker"); press("Copywriting"); time.sleep(0.8); shot("c-4-picked")
+    check("a pick writes the prompt in hand again", sent() == "Copywriting", sent()); check("a pick stays", saved() == "copywriting", saved()); time.sleep(6)
+    asked = os.path.getmtime(FAKE); board("something else"); press("Category"); press("General"); time.sleep(1.5)
+    check("a pick leaves other copies alone", os.path.getmtime(FAKE) == asked and saved() == "general", saved())
+    press("Category"); away(); time.sleep(0.6); shot("c-5-left"); check("the choices close when the mouse leaves", any(b.window_text().startswith("Category") for b in buttons()))
+    check("Notepad still has the focus", win32gui.GetForegroundWindow() == pad)
+    board(DRAFT); shortcut(); done(); check("General sends no field", sent() == "none", sent())
+
+{"category": category, "size": size, "tray": tray, "flow": flow, "limits": limits, "paste": paste}[PART]()
 p.kill(); time.sleep(2); check("no Claude left running", processes("python.exe") <= 2, processes("python.exe"))
 print("\nFAILED: " + ", ".join(failed) if failed else "\nall passed"); sys.exit(bool(failed))

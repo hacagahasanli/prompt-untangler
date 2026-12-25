@@ -15,6 +15,18 @@ internal static class Native
     [StructLayout(LayoutKind.Sequential)] public struct MonitorInfo { public int Size; public Rect Screen, Work; public uint Flags; }
 
     [DllImport("user32.dll", SetLastError = true)] public static extern bool RegisterHotKey(IntPtr h, int id, uint mods, uint vk);
+    [DllImport("user32.dll")] private static extern int GetKeyboardLayoutList(int n, IntPtr[]? list);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int ToUnicodeEx(uint vk, uint scan, byte[] state, StringBuilder s, int max, uint flags, IntPtr layout);
+
+    /// On many keyboards Ctrl+Alt is AltGr. A key that types a letter that way must stay the user's.
+    public static bool Types(char key)
+    {
+        var all = new IntPtr[GetKeyboardLayoutList(0, null)];
+        GetKeyboardLayoutList(all.Length, all);
+        var held = new byte[256]; held[0x11] = held[0x12] = held[0xA2] = held[0xA5] = 0x80;
+        return all.Any(l => ToUnicodeEx(key, 0, held, new StringBuilder(8), 8, 4, l) != 0); // 4: leave the keyboard's own state alone
+    }
+
     [DllImport("user32.dll")] public static extern bool UnregisterHotKey(IntPtr h, int id);
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);

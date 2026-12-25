@@ -17,7 +17,7 @@ public enum Phase { Thinking, Writing, Done, Stopped, Failed, Hello }
 public sealed class Strip : Window
 {
     public static readonly Color Ink = Color.FromRgb(14, 15, 22), Paper = Color.FromRgb(242, 242, 235), Raw = Color.FromRgb(255, 120, 92), Clean = Color.FromRgb(107, 237, 184);
-    private const double Tall = 66, Narrow = 470, Wide = 600;
+    private const double Tall = 66, Narrow = 510, Wide = 600;
 
     public event Action? Stop, Copy, Retry, Shrink, Dismiss, Changed;
     public Phase Phase { get; private set; }
@@ -26,6 +26,12 @@ public sealed class Strip : Window
     public bool Open { get; private set; }
     public string Note => note;
     public bool Closable;
+    /// The field the prompt is written for: the running one, at rest the user's own.
+    public Category Category { get; private set; } = Category.Named(null);
+    public event Action<Category>? Choose;
+    /// Shortcut shown for a category, or empty.
+    public Func<Category, string> Shortcut = _ => "";
+    private bool picking;
 
     private string note = "", problem = "";
     private bool copied;
@@ -34,6 +40,7 @@ public sealed class Strip : Window
     private readonly TextBlock label = Words(13, FontWeights.SemiBold, 1), line = Words(12, FontWeights.Normal, 0.66);
     private readonly TextBlock full = new() { FontSize = 14, LineHeight = 21.5, TextWrapping = TextWrapping.Wrap, Foreground = Fill(Paper, 1), Margin = new(24, 6, 24, 20) };
     private readonly ScrollViewer scroll;
+    private readonly StackPanel picker = new() { Orientation = Orientation.Horizontal, Margin = new(76, 0, 0, 4), Visibility = Visibility.Collapsed };
     private readonly StackPanel buttons = new() { Orientation = Orientation.Horizontal, Margin = new(0, 0, 12, 0) };
     private readonly Border words;
     private readonly Figure figure = new(false);
@@ -57,7 +64,9 @@ public sealed class Strip : Window
         words.MouseLeftButtonUp += (_, _) => Toggle();
         var top = new Grid { Height = Tall, ColumnDefinitions = { new() { Width = new(1, GridUnitType.Star) }, new() { Width = GridLength.Auto } } };
         Grid.SetColumnSpan(figure, 2); Grid.SetColumn(buttons, 1);
-        top.Children.Add(figure); top.Children.Add(words); top.Children.Add(buttons);
+        Grid.SetColumnSpan(picker, 2);
+        top.Background = Brushes.Transparent; top.MouseLeftButtonUp += (_, _) => Pick(false); root.MouseLeave += (_, _) => Pick(false);
+        top.Children.Add(figure); top.Children.Add(words); top.Children.Add(buttons); top.Children.Add(picker);
 
         // The shadow sits on its own sheet and is cached, so the moving thread never makes it redraw.
         var shadow = new Border { CornerRadius = new(0, 0, 22, 22), Background = Fill(Ink, 1), CacheMode = new BitmapCache(), Effect = new DropShadowEffect { BlurRadius = 24, ShadowDepth = 5, Direction = 270, Opacity = 0.4 } };
@@ -88,11 +97,12 @@ public sealed class Strip : Window
 
     // MARK: what is shown
 
-    public void Begin() { Shown = ""; note = ""; problem = ""; copied = false; full.Text = ""; figure.Restart(); SetOpen(false); Enter(Phase.Thinking); }
+    public void Begin() { Shown = ""; note = ""; problem = ""; copied = picking = false; full.Text = ""; figure.Restart(); SetOpen(false); Enter(Phase.Thinking); }
     public void Enter(Phase p, string say = "") { Phase = p; note = say; copied = false; figure.Enter(p); Refresh(); }
     public void Fail(string why) { Begin(); problem = why; Enter(Phase.Failed); }
     /// A message that has been read makes way for the last result.
     public void Settle(string result) { Begin(); Shown = result; Enter(result.Length > 0 ? Phase.Done : Phase.Hello); }
+    public void For(Category c) { Category = c; picking = false; Refresh(); }
     public void Say(string s, bool tick = false) { note = s; copied = tick; Refresh(); }
 
     public void Update(string text)
@@ -114,7 +124,15 @@ public sealed class Strip : Window
             Phase.Hello => "Ready when you are",
             _ => "That didn't work",
         };
+        words.Visibility = buttons.Visibility = picking ? Visibility.Hidden : Visibility.Visible;
+        picker.Visibility = picking ? Visibility.Visible : Visibility.Collapsed;
+        picker.Children.Clear();
+        if (picking) foreach (var c in Category.All)
+            picker.Children.Add(Pill(c.Name, c.Name, c.Id == Category.Id, Shortcut(c) is { Length: > 0 } keys ? $"{c.Name}. For one prompt only: {keys}" : c.Name, () => Choose?.Invoke(c)));
         buttons.Children.Clear();
+        // Messages need the room more than the category does.
+        if (Phase != Phase.Failed && (note.Length == 0 || copied || note.StartsWith("Pasted")))
+            buttons.Children.Add(Pill(Category.Name, "Category: " + Category.Name, false, "Category: what kind of work the prompt is for", () => Pick(true)));
         if (Busy) Add(Square, "Stop", Raw, () => Stop?.Invoke());
         if (Phase == Phase.Stopped) Add("\uE72C", "Start again", Clean, () => Retry?.Invoke());
         if (!Busy && Shown.Length > 0) Add(copied ? "\uE8FB" : "\uE8C8", "Copy", Clean, () => Copy?.Invoke());
@@ -155,6 +173,18 @@ public sealed class Strip : Window
         int low = 0, high = Math.Min(140, s.Length);
         while (low < high) { var mid = (low + high + 1) / 2; if (Size("…" + s[^mid..]) <= room) low = mid; else high = mid - 1; }
         return "…" + s[^low..];
+    }
+
+    /// One click on the category, one on the new one. No menu, so nothing takes the focus.
+    private void Pick(bool on) { if (picking != on) { picking = on; Refresh(); } }
+    private static Button Pill(string title, string name, bool chosen, string tip, Action action)
+    {
+        var face = new Border { Height = 26, CornerRadius = new(13), Padding = new(10, 0, 10, 1), Background = Fill(chosen ? Clean : Paper, chosen ? 1 : 0.1),
+            Child = new TextBlock { Text = title, FontSize = 11.5, FontWeight = FontWeights.SemiBold, Foreground = Fill(chosen ? Ink : Paper, chosen ? 1 : 0.88), VerticalAlignment = VerticalAlignment.Center } };
+        var b = new Button { Content = new Border { Height = 44, Background = Brushes.Transparent, Padding = new(0, 9, 6, 9), Child = face, Cursor = Cursors.Hand, ToolTip = tip }, Focusable = false, Template = Bare };
+        AutomationProperties.SetName(b, chosen ? name + ", selected" : name);
+        b.Click += (_, _) => action();
+        return b;
     }
 
     private const string Square = "stop";
@@ -218,6 +248,7 @@ public sealed class Strip : Window
 
     public void Vanish()
     {
+        picking = false;
         if (!IsVisible) return;
         var fade = new DoubleAnimation(0, TimeSpan.FromSeconds(SystemParameters.ClientAreaAnimation ? 0.2 : 0));
         fade.Completed += (_, _) => { if (Opacity < 0.01) { Hide(); SetOpen(false); } };

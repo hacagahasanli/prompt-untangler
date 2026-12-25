@@ -93,14 +93,14 @@ final class Engine {
     func cancel() { active?.stop(); active = nil }
     func shutdown() { spare?.stop(); cancel() }
 
-    nonisolated static func message(_ sealed: Shield.Sealed, language: String = "same") -> String {
-        var m = ""
+    nonisolated static func message(_ sealed: Shield.Sealed, language: String = "same", category: Category = .named("general")) -> String {
+        var m = field(category)
         if !sealed.notes.isEmpty { m += "<hidden>\n\(sealed.notes.joined(separator: "\n"))\n</hidden>\n\n" }
         return m + "<draft>\n\(sealed.text)\n</draft>\n\nWrite the master prompt for this draft. Output only that message." + (language == "en" ? " Write it in English." : "")
     }
 
     /// The draft becomes a master prompt.
-    func write(_ text: String, onText: @escaping (String) -> Void = { _ in }) async throws -> String {
+    func write(_ text: String, as category: Category, onText: @escaping (String) -> Void = { _ in }) async throws -> String {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard text.count > 1 else { throw Failure("There is no text.") }
         let sealed = Shield.seal(text)
@@ -110,7 +110,7 @@ final class Engine {
             let worker: Worker
             if let s = spare, s.process.isRunning, Date().timeIntervalSince(s.born) < 1800 { worker = s; spare = nil } else { worker = try Worker(language: language) }
             active = worker
-            let raw = try await worker.ask(Self.message(sealed, language: language) + extra, onText: onText)
+            let raw = try await worker.ask(Self.message(sealed, language: language, category: category) + extra, onText: onText)
             let body = raw.trimmingCharacters(in: .whitespacesAndNewlines)
             let lost = Shield.missing(from: sealed.text, in: body)
             if lost.isEmpty, let whole = Shield.unseal(body, sealed) { return whole }
