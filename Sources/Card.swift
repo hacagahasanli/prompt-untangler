@@ -25,7 +25,7 @@ final class CardModel: ObservableObject {
 
     var busy: Bool { phase == .thinking || phase == .writing }
 
-    func begin() { phase = .thinking; text = ""; note = ""; copied = false; open = false; picking = false; mess = 1; started = Date(); changed = started; last = started }
+    func begin() { phase = .thinking; resting = false; text = ""; note = ""; copied = false; open = false; picking = false; mess = 1; started = Date(); changed = started; last = started }
     func enter(_ p: Phase) { phase = p; changed = Date(); resting = p == .idle; wake(); resized() }
     func wake() {
         sleep?.invalidate(); awake = true
