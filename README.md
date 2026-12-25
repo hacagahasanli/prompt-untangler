@@ -34,6 +34,7 @@ You paste this (shortened, from the run in the video):
 ## What it does
 
 - **Finds the goal behind the draft.** It writes down what a good result looks like, how it should arrive and how to check it. Big ideas get a full prompt; a short question stays a short question.
+- **Speaks your field.** Tell it you work in gaming, development or copywriting, and the prompt uses the words of that trade: "the enemy hits out of nowhere" becomes a missing *telegraph*, "two clicks send two orders" becomes a *double submit*. Drafts about something else are written as usual.
 - **Stays out of your way.** A thin strip hangs from the top centre of the screen and never takes focus, so you can keep typing underneath.
 - **Always there, as small as you like.** It stays at the top on every Mac Space, Windows desktop and full-screen app. Shrink it and only a tiny ball of thread is left at the top edge: in the menu bar on a Mac, hugging the camera notch if you have one.
 - **Shows its work.** A small ball of thread untangles as your prompt takes shape. Click the text to read all of it, or press stop at any time; your original stays on the clipboard.
@@ -76,6 +77,21 @@ Rather build it yourself? With the [.NET 10 SDK](https://dotnet.microsoft.com/do
 | 2. Call Prompt Untangler | **⌃⌥D** (Control + Option + D) | **Ctrl+Alt+D** |
 | 3. When the thread smiles, paste | **⌘V** | **Ctrl+V** |
 
+### Pick your category
+
+*General* suits any topic. To change it:
+
+| | Mac | Windows |
+| --- | --- | --- |
+| Set the one you use most | App icon → *My category* | App icon → *My category* |
+| Gaming, for one prompt | **⌃⌥G** | **Ctrl+Alt+G** |
+| Development ("build"), for one prompt | **⌃⌥B** | **Ctrl+Alt+B** |
+| Copywriting ("write"), for one prompt | **⌃⌥W** | **Ctrl+Alt+W** |
+
+You can also click the category in the strip and pick another. That one stays, and a prompt you haven't replaced on the clipboard is written again for it. If a prompt came out in the wrong category, pressing another category's shortcut rewrites it too.
+
+### Everything else
+
 | To | Do this |
 | --- | --- |
 | Stop | Press the shortcut again, or the ■ button |
@@ -91,7 +107,7 @@ The app icon is in the menu bar on a Mac and next to the clock on Windows.
 On a Mac it also works from a terminal:
 
 ```bash
-echo "make me a todo app but nice" | ~/Applications/PromptUntangler.app/Contents/MacOS/PromptUntangler --fix
+echo "make me a todo app but nice" | ~/Applications/PromptUntangler.app/Contents/MacOS/PromptUntangler --fix --category development
 ```
 
 ## Videos
@@ -117,14 +133,14 @@ Know someone who types prompts in a hurry? Send them the video, or share it on [
 - Drafts are limited to 20,000 characters.
 - The Windows version is new. It is tested automatically on a Windows server, with a stand-in for Claude, and has had little use on everyday PCs. If something is off, please open an issue.
 - Automatic pasting is new too. In a terminal it pastes only into a Claude Code window. On a Mac it needs the Accessibility permission, and macOS may ask again after a rebuild.
-- If another app already uses the shortcut, call Prompt Untangler from its icon.
+- If another app already uses a shortcut, use the app icon instead. On Windows, a category shortcut is left out when your keyboard types a character with it (AltGr); the menu shows which ones are on.
 - **To update on a Mac:** quit Prompt Untangler from its menu, then run `git pull && ./build.sh` and open it again.
 - **To update on Windows:** quit it, then replace the exe with the new one.
 - **To uninstall:** turn off *Open at login*, quit it, and delete `~/Applications/PromptUntangler.app` or the exe. On Windows, also delete `%LOCALAPPDATA%\PromptUntangler`.
 
 ## Make it better
 
-The writing rules live in one file, [`Sources/Rules.swift`](Sources/Rules.swift), shared by both versions. To see where they fall short, build the Mac app and let a second Claude pick a result apart:
+The writing rules and the category guides live in one file, [`Sources/Rules.swift`](Sources/Rules.swift), shared by both versions. To see where they fall short, build the Mac app and let a second Claude pick a result apart:
 
 ```bash
 python3 tools/critic.py "your rough prompt"

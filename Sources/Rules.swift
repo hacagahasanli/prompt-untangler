@@ -176,6 +176,7 @@ func field(_ c: Category) -> String {
 }
 let fieldRule = """
 Limits on all of the above
+- First read the draft as if this block did not exist: what does each phrase mean in the user's language, every negation and idiom included? The field never changes that meaning; it only chooses the words you put it in. Azerbaijani without its letters is easy to misread here: "basa dusmursen" is "başa düşmürsən", you do not understand, not a return to the start.
 - It sharpens the wording; it adds no requirements. Every demand in your prompt must trace back to something the draft says or to what makes that very thing work at all. A tempting extra (a new feature, a rule about what must not change, an approval step, a further report) stays out.
 - An exact term replaces a longer explanation, so the prompt is no longer than it would be without this block. A list of symptoms to fix is a small job: under 110 words.
 - Two to four terms are plenty, each where it is exactly right. No term in brackets after a sentence that already says it. A term that names something else than the user means is worse than plain words.

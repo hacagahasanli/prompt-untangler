@@ -29,6 +29,14 @@ Windows 10 və ya 11 (64-bit) və giriş edilmiş Claude Code lazımdır. [Promp
 
 Qısayollar: **Ctrl+C**, **Ctrl+Alt+D**, **Ctrl+V**.
 
+## Kateqoriya
+
+Hansı sahədə işlədiyini seç, prompt həmin sahənin dilində yazılsın: *General* (hər mövzu), *Gaming*, *Development*, *Copywriting*. Qaralama başqa mövzudadırsa, həmişəki kimi yazılır.
+
+- **Daimi seçim:** ikon → *My category*. ⌃⌥D həmişə onu işlədir.
+- **Yalnız bir prompt üçün:** ⌃⌥G (Gaming), ⌃⌥B (Development), ⌃⌥W (Copywriting). Windows-da Ctrl+Alt+G, B, W.
+- **Zolaqda:** kateqoriyanın adına bas, başqasını seç. Seçim qalır, əldəki prompt da həmin sahə üçün yenidən yazılır.
+
 ## Pəncərə
 
 Zolaq ekranın yuxarısında, ortada açılır və fokusu götürmür, ona görə altında işləməyə davam edə bilərsən. Səhifələr (Spaces), virtual masaüstülər və tam ekranlı app-lar arasında keçəndə də yerində qalır.
