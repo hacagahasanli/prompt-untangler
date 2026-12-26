@@ -37,6 +37,16 @@ Hansı sahədə işlədiyini seç, prompt həmin sahənin dilində yazılsın: *
 - **Yalnız bir prompt üçün:** ⌃⌥G (Gaming), ⌃⌥B (Development), ⌃⌥W (Copywriting). Windows-da Ctrl+Alt+G, B, W.
 - **Zolaqda:** kateqoriyanın adına bas, başqasını seç. Seçim qalır, əldəki prompt da həmin sahə üçün yenidən yazılır.
 
+## Güc
+
+Zolaqda kateqoriyanın adına bas və slider-i sürüşdür. Standart seçim *Fix*-dir.
+
+- **Fix:** sözlərini aydınlaşdırır, istəmədiyin heç nə əlavə etmir.
+- **Boost:** öz ideyanı tam gücü ilə yazır. Ümumi sözlər dəqiq səhnəyə çevrilir, ideyadakı boşluqlar dolur.
+- **Invent:** bunların üstünə bir əsas ideya və bir neçə kiçik ideya əlavə edir. Kiçik ideyalar ayrıca siyahıdadır, bəyənmədiyini silirsən.
+
+Seçim bütün kateqoriyalar üçün qalır, əldəki prompt da yenidən yazılır. Menyuda *Strength* adı ilə də var. Qısa suallar hər gücdə qısa qalır, bug-lara ideya əlavə olunmur.
+
 ## Pəncərə
 
 Zolaq ekranın yuxarısında, ortada açılır və fokusu götürmür, ona görə altında işləməyə davam edə bilərsən. Səhifələr (Spaces), virtual masaüstülər və tam ekranlı app-lar arasında keçəndə də yerində qalır.

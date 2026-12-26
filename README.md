@@ -35,6 +35,7 @@ You paste this (shortened, from the run in the video):
 
 - **Finds the goal behind the draft.** It writes down what a good result looks like, how it should arrive and how to check it. Big ideas get a full prompt; a short question stays a short question.
 - **Speaks your field.** Tell it you work in gaming, development or copywriting, and the prompt uses the words of that trade: "the enemy hits out of nowhere" becomes a missing *telegraph*, "two clicks send two orders" becomes a *double submit*. Drafts about something else are written as usual.
+- **Goes as far as you want.** A slider decides how much it adds: *Fix* only makes your words clear, *Boost* writes your own idea at full power, *Invent* brings ideas of its own.
 - **Stays out of your way.** A thin strip hangs from the top centre of the screen and never takes focus, so you can keep typing underneath.
 - **Always there, as small as you like.** It stays at the top on every Mac Space, Windows desktop and full-screen app. Shrink it and only a tiny ball of thread is left at the top edge: in the menu bar on a Mac, hugging the camera notch if you have one.
 - **Shows its work.** A small ball of thread untangles as your prompt takes shape. Click the text to read all of it, or press stop at any time; your original stays on the clipboard.
@@ -90,6 +91,22 @@ Rather build it yourself? With the [.NET 10 SDK](https://dotnet.microsoft.com/do
 
 You can also click the category in the strip and pick another. That one stays, and a prompt you haven't replaced on the clipboard is written again for it. If a prompt came out in the wrong category, pressing another category's shortcut rewrites it too.
 
+### Set the strength
+
+Click the category in the strip and drag the slider. *Fix* is the default.
+
+| | What you get |
+| --- | --- |
+| **Fix** | Your words, made clear. It adds nothing you didn't ask for. |
+| **Boost** | Your own idea, written at full power: vague words become exact pictures, and gaps in the idea get filled. |
+| **Invent** | All of that, plus one central idea and a few smaller ones of its own. The smaller ones sit in a separate list, so you can strike any of them. |
+
+It stays where you leave it, for every category, and a prompt you haven't replaced on the clipboard is written again. You'll also find it in the menu under *Strength*. At any strength, short questions stay short and bug reports get no ideas.
+
+What *Invent* made of "a small cat pushes everything off the shelves before its owner gets home, the more the better, make it funny" (translated from an Azerbaijani run):
+
+> The cat is small and can't reach the top shelves, so it climbs on what it has already knocked down to push off what is higher up. The more the house falls apart, the higher the cat gets.
+
 ### Everything else
 
 | To | Do this |
@@ -107,7 +124,7 @@ The app icon is in the menu bar on a Mac and next to the clock on Windows.
 On a Mac it also works from a terminal:
 
 ```bash
-echo "make me a todo app but nice" | ~/Applications/PromptUntangler.app/Contents/MacOS/PromptUntangler --fix --category development
+echo "make me a todo app but nice" | ~/Applications/PromptUntangler.app/Contents/MacOS/PromptUntangler --fix --category development --strength boost
 ```
 
 ## Videos
@@ -140,7 +157,7 @@ Know someone who types prompts in a hurry? Send them the video, or share it on [
 
 ## Make it better
 
-The writing rules and the category guides live in one file, [`Sources/Rules.swift`](Sources/Rules.swift), shared by both versions. To see where they fall short, build the Mac app and let a second Claude pick a result apart:
+The writing rules, the category guides and the strengths live in one file, [`Sources/Rules.swift`](Sources/Rules.swift), shared by both versions. To see where they fall short, build the Mac app and let a second Claude pick a result apart:
 
 ```bash
 python3 tools/critic.py "your rough prompt"
