@@ -153,6 +153,7 @@ internal sealed class Paster
         async Task Send()
         {
             bool Here() => Native.GetForegroundWindow() == target;
+            await Task.Delay(100); // clipboard managers read a new copy at once, and an app cannot paste while one holds it
             for (var i = 0; i < clear && Here(); i++) { Native.Press(0x55, true); await Task.Delay(12); }
             if (app == "claude" && Here()) { Native.Press(0x41, true); await Task.Delay(30); } // the Claude app: the whole message box
             if (Here()) Native.Press(0x56, true); // elsewhere the copied draft is normally still selected, so this replaces it
