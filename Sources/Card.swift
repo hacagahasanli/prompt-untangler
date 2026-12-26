@@ -11,14 +11,18 @@ final class CardModel: ObservableObject {
     @Published var copied = false
     /// The field the prompt is written for: the running one, at rest the user's own.
     @Published var category = Category.named("general")
-    @Published var picking = false
+    /// How far results go beyond the draft: the slider.
+    @Published var strength = Strength.all[0]
+    /// The categories and the slider are showing.
+    @Published var picking = false { didSet { if picking != oldValue { picked() } } }
+    var sliding = false
     @Published var form = Form.hidden
     /// Nothing new to say: the small size drops its word.
     @Published var resting = true { didSet { if resting != oldValue { resized() } } }
     /// The drawing moves only while something is happening. It can be on screen all day, so it must cost nothing at rest.
     @Published private(set) var awake = false
     @Published var gap: CGFloat = 0
-    var resized: () -> Void = {}
+    var resized: () -> Void = {}, picked: () -> Void = {}
     private var sleep: Timer?
     var hovering = false, started = Date(), changed = Date()
     private var mess: CGFloat = 1, last = Date()
@@ -70,7 +74,7 @@ final class CardModel: ObservableObject {
     }
 }
 
-struct CardActions { let stop, copy, retry, toggle, shrink, close: () -> Void; let choose: (Category) -> Void }
+struct CardActions { let stop, copy, retry, toggle, shrink, close: () -> Void; let choose: (Category) -> Void; let strengthen: (Strength) -> Void }
 
 /// A strip that hangs from the top edge of the screen. Small by default; opens to the full text on a click.
 struct Card: View {
@@ -84,6 +88,9 @@ struct Card: View {
     static let clean = Color(red: 0.42, green: 0.93, blue: 0.72)
 
     private var width: CGFloat { m.open ? 600 : 510 }
+    static let sliderRow: CGFloat = 46
+    /// Where the finger is, 0...1, while the slider is held.
+    @State private var held: CGFloat?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -92,7 +99,7 @@ struct Card: View {
         }
         .frame(width: width)
         .background(shape.fill(Self.ink).shadow(color: .black.opacity(0.35), radius: 14, y: 6))
-        .onHover { m.hovering = $0; if !$0 { m.picking = false } }
+        .onHover { m.hovering = $0; if !$0, !m.sliding { m.picking = false } }
         .padding(.horizontal, 30).padding(.bottom, 30)
         .environment(\.colorScheme, .dark)
     }
@@ -128,11 +135,16 @@ struct Card: View {
         return m.note.isEmpty || m.copied || m.note.hasPrefix("Pasted")
     }
     private var chip: some View {
-        pill(m.category.name, chosen: false) { m.picking = true }
-            .help("Category: what kind of work the prompt is for").accessibilityLabel("Category: \(m.category.name)").accessibilityHint("Shows the other categories").padding(.trailing, 4)
+        pill(m.category.name + (m.strength.guide.isEmpty ? "" : " · " + m.strength.name), chosen: false) { m.picking = true }
+            .help("What kind of work the prompt is for, and how far it goes beyond your words").accessibilityLabel("Category: \(m.category.name), strength: \(m.strength.name)").accessibilityHint("Shows the categories and the strength slider").padding(.trailing, 4)
     }
     /// One click on the category, one on the new one. No menu, so nothing takes the focus.
     private var picker: some View {
+        VStack(spacing: 0) { categories; slider.padding(.leading, 82).padding(.trailing, 22).frame(height: Self.sliderRow) }
+            .background(figure.allowsHitTesting(false))
+            .contentShape(Rectangle()).onTapGesture { m.picking = false }
+    }
+    private var categories: some View {
         HStack(spacing: 6) {
             ForEach(Category.all, id: \.id) { c in
                 pill(c.name, chosen: c.id == m.category.id) { act.choose(c) }
@@ -142,8 +154,43 @@ struct Card: View {
             Spacer(minLength: 0)
         }
         .padding(.leading, 76).padding(.bottom, 4).frame(height: 66)
-        .background(figure.allowsHitTesting(false))
-        .contentShape(Rectangle()).onTapGesture { m.picking = false }
+    }
+
+    /// Three stops. It moves with the finger and takes effect when let go, so passing a stop on the way starts nothing.
+    private var slider: some View {
+        let all = Strength.all, last = CGFloat(all.count - 1), track: CGFloat = 196
+        let now = held.map { all[Int(($0 * last).rounded())] } ?? m.strength
+        let at = held ?? CGFloat(all.firstIndex { $0.id == m.strength.id } ?? 0) / last
+        func place(_ x: CGFloat) -> CGFloat { min(1, max(0, (x - 9) / (track - 18))) }
+        return HStack(spacing: 16) {
+            VStack(spacing: 3) {
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Self.paper.opacity(0.16)).frame(height: 4)
+                    Capsule().fill(Self.clean).frame(width: 9 + at * (track - 18), height: 4)
+                    ForEach(all.indices, id: \.self) { i in
+                        Circle().fill(CGFloat(i) / last <= at ? Self.clean : Self.paper.opacity(0.4)).frame(width: 7, height: 7).offset(x: 5.5 + CGFloat(i) / last * (track - 18))
+                    }
+                    Circle().fill(Self.paper).frame(width: 18, height: 18).shadow(color: .black.opacity(0.4), radius: 2, y: 1).offset(x: at * (track - 18))
+                }.frame(height: 18)
+                HStack(spacing: 0) {
+                    ForEach(all.indices, id: \.self) { i in
+                        Text(all[i].name).font(.system(size: 11, weight: .semibold)).foregroundColor(all[i].id == now.id ? Self.clean : Self.paper.opacity(0.6))
+                        if i < all.count - 1 { Spacer(minLength: 0) }
+                    }
+                }
+            }
+            .frame(width: track).contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 0)
+                .onChanged { m.sliding = true; held = place($0.location.x) }
+                .onEnded { let s = all[Int((place($0.location.x) * last).rounded())]; held = nil; m.sliding = false; act.strengthen(s) })
+            Text(now.hint).font(.system(size: 12)).foregroundColor(Self.paper.opacity(0.7)).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .animation(still ? nil : .easeOut(duration: 0.12), value: at)
+        .accessibilityElement(children: .ignore).accessibilityLabel("Strength").accessibilityValue("\(now.name): \(now.hint)")
+        .accessibilityAdjustableAction { d in
+            let i = (all.firstIndex { $0.id == m.strength.id } ?? 0) + (d == .increment ? 1 : -1)
+            if all.indices.contains(i) { act.strengthen(all[i]) }
+        }
     }
     private func pill(_ title: String, chosen: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {

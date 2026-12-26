@@ -20,8 +20,9 @@ if args.contains("--fix") {
     // Draft on stdin, result on stdout: the same engine as the app, for tests and scripts.
     let draft = String(decoding: FileHandle.standardInput.readDataToEndOfFile(), as: UTF8.self)
     let category = Category.named(option("--category") ?? UserDefaults.standard.string(forKey: "category") ?? "")
-    if args.contains("--dry") { print(Engine.message(Shield.seal(draft), category: category)); exit(0) }
-    runAsync { print(try await Engine.shared.write(draft, as: category)) }
+    let strength = Strength.named(option("--strength") ?? UserDefaults.standard.string(forKey: "strength") ?? "")
+    if args.contains("--dry") { print(Engine.message(Shield.seal(draft), category: category, strength: strength)); exit(0) }
+    runAsync { print(try await Engine.shared.write(draft, as: category, strength)) }
 } else {
     MainActor.assumeIsolated {
         let app = NSApplication.shared, delegate = AppDelegate()

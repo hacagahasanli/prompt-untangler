@@ -50,7 +50,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [flow, limits, paste, tray, size, category]
+        part: [flow, limits, paste, tray, size, category, strength]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -81,10 +81,9 @@ jobs:
           cat > notes.md <<EOF
           Copy a messy prompt, press a shortcut, paste a clear one. You need [Claude Code](https://code.claude.com/docs/en/setup), installed and signed in.
 
-          **New in 1.2**
-          - Categories: *Gaming*, *Development* and *Copywriting* write your prompt in the words of that trade. *General* works as before.
-          - Set the one you use most under *My category* in the menu, or use another for one prompt with Ctrl+Alt+G, B or W (⌃⌥G, ⌃⌥B or ⌃⌥W on a Mac).
-          - Click the category in the strip to change it and have the prompt written again.
+          **New in 1.3**
+          - A strength slider. *Fix* makes your words clear, as before. *Boost* writes your own idea at full power. *Invent* adds ideas of its own, in a separate list you can strike from.
+          - Click the category in the strip to find it. It stays where you leave it, and the prompt you have in hand is written again.
 
           **Windows 10 or 11 (64-bit):** download PromptUntangler.exe below and open it. It is not code-signed, so Windows may warn you: choose **More info**, then **Run anyway**. Copy a prompt and press **Ctrl+Alt+D**.
 

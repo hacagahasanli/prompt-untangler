@@ -13,6 +13,8 @@ public sealed class Settings
     public string Language { get; set; } = "same";
     /// The user's own line of work, the one Ctrl+Alt+D writes for.
     public string Category { get; set; } = "general";
+    /// How far results go beyond the draft, for every category.
+    public string Strength { get; set; } = "fix";
     public bool Paste { get; set; }
     public bool Send { get; set; }
     public bool Greeted { get; set; }
@@ -56,8 +58,9 @@ public static class Program
         var draft = input.ReadToEnd();
         var e = new Engine { Language = args.SkipWhile(a => a != "--language").Skip(1).FirstOrDefault() ?? Settings.Current.Language };
         var category = Category.Named(args.SkipWhile(a => a != "--category").Skip(1).FirstOrDefault() ?? Settings.Current.Category);
-        if (args.Contains("--dry")) { output.WriteLine(Engine.Message(Shield.Seal(draft.Trim()), e.Language, category)); return 0; }
-        try { output.WriteLine(e.Write(draft, category, _ => { }).GetAwaiter().GetResult()); return 0; }
+        var strength = Strength.Named(args.SkipWhile(a => a != "--strength").Skip(1).FirstOrDefault() ?? Settings.Current.Strength);
+        if (args.Contains("--dry")) { output.WriteLine(Engine.Message(Shield.Seal(draft.Trim()), e.Language, category, strength)); return 0; }
+        try { output.WriteLine(e.Write(draft, category, strength, _ => { }).GetAwaiter().GetResult()); return 0; }
         catch (Exception x) when (x is Failure or IOException or System.ComponentModel.Win32Exception) { error.WriteLine(x.Message); return 1; }
     }
 }
@@ -80,14 +83,16 @@ public sealed class Tool : IDisposable
     private static Settings Saved => Settings.Current;
     private string lastDraft = "", lastResult = "";
     private Category made = Category.Named(null); // what the last result was written as
+    private Strength madeStrength = Strength.All[0];
     private readonly HashSet<string> hotKeys = [];
+    private static Strength Far { get => Strength.Named(Saved.Strength); set { Saved.Strength = value.Id; Saved.Save(); } }
     private static Category Mine { get => Category.Named(Saved.Category); set { Saved.Category = value.Id; Saved.Save(); } }
 
     public Tool(Application app)
     {
         this.app = app;
-        strip.Stop += Stop; strip.Dismiss += Close; strip.Shrink += Shrink; strip.Changed += Tell; mini.Expand += Expand; strip.Copy += CopyShown; strip.Retry += () => Start(lastDraft, made); strip.Choose += Choose;
-        strip.Shortcut = Shortcut; strip.For(Mine);
+        strip.Stop += Stop; strip.Dismiss += Close; strip.Shrink += Shrink; strip.Changed += Tell; mini.Expand += Expand; strip.Copy += CopyShown; strip.Retry += () => Start(lastDraft, made); strip.Choose += Choose; strip.Strengthen += Strengthen;
+        strip.Shortcut = Shortcut; strip.For(Mine, Far);
         rest.Tick += (_, _) => Rest();
         SystemEvents.DisplaySettingsChanged += Moved;
         refresh.Tick += (_, _) => Task.Run(engine.Reset); refresh.Start();
@@ -123,7 +128,7 @@ public sealed class Tool : IDisposable
         if (strip.Busy) { if (other) Start(lastDraft, once!, true); else Stop(); return; }
         if (Board.Concealed) { Fail("What you copied is marked as a password, so I didn't read it."); return; }
         var text = Board.Read();
-        if (lastResult.Length > 0 && text == lastResult && other && lastDraft.Length > 0) { Start(lastDraft, once!, true); return; }
+        if (lastResult.Length > 0 && text == lastResult && (other || Far.Id != madeStrength.Id) && lastDraft.Length > 0) { Start(lastDraft, once ?? made, true); return; }
         if (lastResult.Length > 0 && text == lastResult) // our own output: show it again, do not rewrite a rewrite
         {
             if (form == Form.Strip) { if (Saved.Keep) Shrink(); else Close(); return; }
@@ -136,25 +141,37 @@ public sealed class Tool : IDisposable
     /// Picked in the strip: it stays, and the prompt in hand is written again for it.
     private void Choose(Category c)
     {
-        Mine = c; strip.For(c);
-        var copied = Board.Concealed ? "" : Board.Read();
-        var inHand = strip.Busy || (copied.Length > 0 && (copied == lastResult || copied == lastDraft)); // otherwise the user has moved on
-        if (c.Id != made.Id && inHand && lastDraft.Length > 0) Start(lastDraft, c, true);
+        Mine = c; strip.For(c, Far);
+        if (c.Id != made.Id && InHand) Start(lastDraft, c, true);
+    }
+    private void Strengthen(Strength s)
+    {
+        Far = s; strip.For(strip.Category, s);
+        if (s.Id != madeStrength.Id && InHand) Start(lastDraft, made, true);
+    }
+    /// The prompt being written, or the last one if it is still what the user has copied. Otherwise they have moved on.
+    private bool InHand
+    {
+        get
+        {
+            var copied = Board.Concealed ? "" : Board.Read();
+            return lastDraft.Length > 0 && (strip.Busy || (copied.Length > 0 && (copied == lastResult || copied == lastDraft)));
+        }
     }
 
-    /// `again`: the same draft for another category. It is never pasted: the first version may already be in there, or sent.
+    /// `again`: the same draft for another category or strength. It is never pasted: the first version may already be in there, or sent.
     private async void Start(string text, Category category, bool again = false)
     {
         var id = ++run; engine.Cancel();
         var stamp = Board.Stamp;
         if (again) paster.Forget(); else paster.Remember();
-        made = category;
+        made = category; var strength = madeStrength = Far;
         lastDraft = text; lastResult = "";
-        rest.Stop(); returnTo = null; resting = false; strip.Begin(); strip.For(category); Go(Saved.Small ? Form.Mini : Form.Strip);
+        rest.Stop(); returnTo = null; resting = false; strip.Begin(); strip.For(category, strength); Go(Saved.Small ? Form.Mini : Form.Strip);
         var drawn = DateTime.MinValue;
         try
         {
-            var result = await Task.Run(() => engine.Write(text, category, partial =>
+            var result = await Task.Run(() => engine.Write(text, category, strength, partial =>
             {
                 // At most 12 updates a second: the eye gains nothing from more, the layout costs.
                 if (DateTime.UtcNow - drawn < TimeSpan.FromMilliseconds(80)) return;
@@ -199,7 +216,7 @@ public sealed class Tool : IDisposable
     {
         rest.Stop();
         if (form == Form.Strip && (strip.IsMouseOver || strip.Open) && (returnTo is not null || !Saved.Keep)) { RestLater(2); return; }
-        if (!strip.Busy) { resting = true; strip.For(Mine); Tell(); }
+        if (!strip.Busy) { resting = true; strip.For(Mine, Far); Tell(); }
         if (!Saved.Keep) { returnTo = null; Settle(); Go(Form.Hidden); }
         else if (returnTo is { } back) { returnTo = null; Settle(); Go(back); }
     }
@@ -252,8 +269,11 @@ public sealed class Tool : IDisposable
         }
         Line();
         var own = new Forms.ToolStripMenuItem("My category: " + Mine.Name);
-        foreach (var c in Category.All) own.DropDownItems.Add(new Forms.ToolStripMenuItem(c.Name, null, (_, _) => { Mine = c; if (!strip.Busy) strip.For(c); }) { Checked = c.Id == Mine.Id });
+        foreach (var c in Category.All) own.DropDownItems.Add(new Forms.ToolStripMenuItem(c.Name, null, (_, _) => { Mine = c; if (!strip.Busy) strip.For(c, Far); }) { Checked = c.Id == Mine.Id });
         menu.Items.Add(own);
+        var far = new Forms.ToolStripMenuItem("Strength: " + Far.Name);
+        foreach (var x in Strength.All) far.DropDownItems.Add(new Forms.ToolStripMenuItem($"{x.Name}: {char.ToLowerInvariant(x.Hint[0])}{x.Hint[1..]}", null, (_, _) => Strengthen(x)) { Checked = x.Id == Far.Id });
+        menu.Items.Add(far);
         if (lastResult.Length > 0)
         {
             Line();

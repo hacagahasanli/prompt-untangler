@@ -17,7 +17,7 @@ public enum Phase { Thinking, Writing, Done, Stopped, Failed, Hello }
 public sealed class Strip : Window
 {
     public static readonly Color Ink = Color.FromRgb(14, 15, 22), Paper = Color.FromRgb(242, 242, 235), Raw = Color.FromRgb(255, 120, 92), Clean = Color.FromRgb(107, 237, 184);
-    private const double Tall = 66, Narrow = 510, Wide = 600;
+    private const double Tall = 66, SliderRow = 46, Narrow = 510, Wide = 600;
 
     public event Action? Stop, Copy, Retry, Shrink, Dismiss, Changed;
     public Phase Phase { get; private set; }
@@ -29,6 +29,9 @@ public sealed class Strip : Window
     /// The field the prompt is written for: the running one, at rest the user's own.
     public Category Category { get; private set; } = Category.Named(null);
     public event Action<Category>? Choose;
+    /// How far results go beyond the draft: the slider.
+    public Strength Strength { get; private set; } = Strength.All[0];
+    public event Action<Strength>? Strengthen;
     /// Shortcut shown for a category, or empty.
     public Func<Category, string> Shortcut = _ => "";
     private bool picking;
@@ -40,7 +43,9 @@ public sealed class Strip : Window
     private readonly TextBlock label = Words(13, FontWeights.SemiBold, 1), line = Words(12, FontWeights.Normal, 0.66);
     private readonly TextBlock full = new() { FontSize = 14, LineHeight = 21.5, TextWrapping = TextWrapping.Wrap, Foreground = Fill(Paper, 1), Margin = new(24, 6, 24, 20) };
     private readonly ScrollViewer scroll;
-    private readonly StackPanel picker = new() { Orientation = Orientation.Horizontal, Margin = new(76, 0, 0, 4), Visibility = Visibility.Collapsed };
+    private readonly StackPanel picker = new() { Orientation = Orientation.Horizontal, Margin = new(76, 0, 0, 4), Height = Tall - 4, VerticalAlignment = VerticalAlignment.Top, Visibility = Visibility.Collapsed };
+    private readonly Dial dial = new() { Height = SliderRow, Margin = new(82, Tall, 22, 0), VerticalAlignment = VerticalAlignment.Top, Visibility = Visibility.Collapsed };
+    private readonly Grid top = new() { Height = Tall };
     private readonly StackPanel buttons = new() { Orientation = Orientation.Horizontal, Margin = new(0, 0, 12, 0) };
     private readonly Border words;
     private readonly Figure figure = new(false);
@@ -62,11 +67,12 @@ public sealed class Strip : Window
         words = new() { Background = Brushes.Transparent, Padding = new(76, 0, 8, 4), Child = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { label, line } } };
         line.Margin = new(0, 2, 0, 0);
         words.MouseLeftButtonUp += (_, _) => Toggle();
-        var top = new Grid { Height = Tall, ColumnDefinitions = { new() { Width = new(1, GridUnitType.Star) }, new() { Width = GridLength.Auto } } };
+        top.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) }); top.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
         Grid.SetColumnSpan(figure, 2); Grid.SetColumn(buttons, 1);
-        Grid.SetColumnSpan(picker, 2);
-        top.Background = Brushes.Transparent; top.MouseLeftButtonUp += (_, _) => Pick(false); root.MouseLeave += (_, _) => Pick(false);
-        top.Children.Add(figure); top.Children.Add(words); top.Children.Add(buttons); top.Children.Add(picker);
+        Grid.SetColumnSpan(picker, 2); Grid.SetColumnSpan(dial, 2);
+        dial.Picked += s => Strengthen?.Invoke(s);
+        top.Background = Brushes.Transparent; top.MouseLeftButtonUp += (_, _) => Pick(false); root.MouseLeave += (_, _) => { if (!dial.Held) Pick(false); };
+        top.Children.Add(figure); top.Children.Add(words); top.Children.Add(buttons); top.Children.Add(picker); top.Children.Add(dial);
 
         // The shadow sits on its own sheet and is cached, so the moving thread never makes it redraw.
         var shadow = new Border { CornerRadius = new(0, 0, 22, 22), Background = Fill(Ink, 1), CacheMode = new BitmapCache(), Effect = new DropShadowEffect { BlurRadius = 24, ShadowDepth = 5, Direction = 270, Opacity = 0.4 } };
@@ -102,7 +108,7 @@ public sealed class Strip : Window
     public void Fail(string why) { Begin(); problem = why; Enter(Phase.Failed); }
     /// A message that has been read makes way for the last result.
     public void Settle(string result) { Begin(); Shown = result; Enter(result.Length > 0 ? Phase.Done : Phase.Hello); }
-    public void For(Category c) { Category = c; picking = false; Refresh(); }
+    public void For(Category c, Strength s) { Category = c; Strength = s; picking = false; Refresh(); }
     public void Say(string s, bool tick = false) { note = s; copied = tick; Refresh(); }
 
     public void Update(string text)
@@ -125,14 +131,16 @@ public sealed class Strip : Window
             _ => "That didn't work",
         };
         words.Visibility = buttons.Visibility = picking ? Visibility.Hidden : Visibility.Visible;
-        picker.Visibility = picking ? Visibility.Visible : Visibility.Collapsed;
+        picker.Visibility = dial.Visibility = picking ? Visibility.Visible : Visibility.Collapsed;
+        top.Height = picking ? Tall + SliderRow : Tall;
+        if (picking) dial.Show(Strength);
         picker.Children.Clear();
         if (picking) foreach (var c in Category.All)
             picker.Children.Add(Pill(c.Name, c.Name, c.Id == Category.Id, Shortcut(c) is { Length: > 0 } keys ? $"{c.Name}. For one prompt only: {keys}" : c.Name, () => Choose?.Invoke(c)));
         buttons.Children.Clear();
         // Messages need the room more than the category does.
         if (Phase != Phase.Failed && (note.Length == 0 || copied || note.StartsWith("Pasted")))
-            buttons.Children.Add(Pill(Category.Name, "Category: " + Category.Name, false, "Category: what kind of work the prompt is for", () => Pick(true)));
+            buttons.Children.Add(Pill(Category.Name + (Strength.Guide.Length == 0 ? "" : " · " + Strength.Name), $"Category: {Category.Name}, strength: {Strength.Name}", false, "What kind of work the prompt is for, and how far it goes beyond your words", () => Pick(true)));
         if (Busy) Add(Square, "Stop", Raw, () => Stop?.Invoke());
         if (Phase == Phase.Stopped) Add("\uE72C", "Start again", Clean, () => Retry?.Invoke());
         if (!Busy && Shown.Length > 0) Add(copied ? "\uE8FB" : "\uE8C8", "Copy", Clean, () => Copy?.Invoke());
@@ -253,6 +261,70 @@ public sealed class Strip : Window
         var fade = new DoubleAnimation(0, TimeSpan.FromSeconds(SystemParameters.ClientAreaAnimation ? 0.2 : 0));
         fade.Completed += (_, _) => { if (Opacity < 0.01) { Hide(); SetOpen(false); } };
         BeginAnimation(OpacityProperty, fade);
+    }
+}
+
+/// The strength slider: three stops. It moves with the mouse and takes effect when let go, so passing a stop on the way starts nothing.
+internal sealed class Dial : Grid
+{
+    private const double Track = 196, Knob = 18;
+    private readonly Slider slider = new() { Minimum = 0, Maximum = Strength.All.Count - 1, TickFrequency = 1, SmallChange = 1, LargeChange = 1, Width = Track, Height = 24, Focusable = false, Cursor = Cursors.Hand };
+    private readonly Canvas face = new() { Width = Track, Height = 40, IsHitTestVisible = false };
+    private readonly Border fill = new() { Height = 4, CornerRadius = new(2), Background = Strip.Fill(Strip.Clean, 1) }, knob = new() { Width = Knob, Height = Knob, CornerRadius = new(Knob / 2), Background = Strip.Fill(Strip.Paper, 1) };
+    private readonly List<Border> dots = [];
+    private readonly List<TextBlock> names = [];
+    private readonly TextBlock hint = new() { FontSize = 12, Foreground = Strip.Fill(Strip.Paper, 0.72), VerticalAlignment = VerticalAlignment.Center, Margin = new(16, 0, 0, 6), TextTrimming = TextTrimming.CharacterEllipsis };
+    private bool telling;
+    public bool Held { get; private set; }
+    public event Action<Strength>? Picked;
+
+    public Dial()
+    {
+        Background = Brushes.Transparent;
+        ColumnDefinitions.Add(new() { Width = GridLength.Auto }); ColumnDefinitions.Add(new());
+        void Put(UIElement e, double x, double y) { Canvas.SetLeft(e, x); Canvas.SetTop(e, y); face.Children.Add(e); }
+        Put(new Border { Width = Track, Height = 4, CornerRadius = new(2), Background = Strip.Fill(Strip.Paper, 0.16) }, 0, 7);
+        Put(fill, 0, 7);
+        for (var i = 0; i < Strength.All.Count; i++)
+        {
+            var dot = new Border { Width = 7, Height = 7, CornerRadius = new(3.5) }; dots.Add(dot); Put(dot, At(i) - 3.5, 5.5);
+            var name = new TextBlock { Text = Strength.All[i].Name, FontSize = 11, FontWeight = FontWeights.SemiBold }; names.Add(name);
+            name.Measure(new(200, 40)); var wide = name.DesiredSize.Width;
+            Put(name, i == 0 ? 0 : i == Strength.All.Count - 1 ? Track - wide : At(i) - wide / 2, 21);
+        }
+        Put(knob, 0, 0);
+        // The real slider lies over the drawing: invisible, but it is what a screen reader finds and can move.
+        slider.Opacity = 0; slider.IsHitTestVisible = false;
+        AutomationProperties.SetName(slider, "Strength");
+        var left = new Grid { Background = Brushes.Transparent, Cursor = Cursors.Hand, Width = Track, Height = 40, VerticalAlignment = VerticalAlignment.Top, Children = { face, slider } };
+        slider.VerticalAlignment = VerticalAlignment.Top;
+        SetColumn(hint, 1); Children.Add(left); Children.Add(hint);
+
+        double Place(MouseEventArgs e) => Math.Clamp((e.GetPosition(left).X - Knob / 2) / (Track - Knob), 0, 1) * (Strength.All.Count - 1);
+        left.MouseLeftButtonDown += (_, e) => { Held = left.CaptureMouse(); Move(Place(e)); e.Handled = true; };
+        left.MouseMove += (_, e) => { if (Held) Move(Place(e)); };
+        left.MouseLeftButtonUp += (_, e) => { e.Handled = true; if (!Held) return; var i = (int)Math.Round(Place(e)); Held = false; left.ReleaseMouseCapture(); Picked?.Invoke(Strength.All[i]); };
+        left.LostMouseCapture += (_, _) => { if (Held) { Held = false; Move(slider.Value); } };
+        slider.ValueChanged += (_, e) => { if (!telling) Picked?.Invoke(Strength.All[(int)Math.Round(e.NewValue)]); }; // only assistive tools get here
+    }
+
+    private static double At(double i) => Knob / 2 + i / (Strength.All.Count - 1) * (Track - Knob);
+    public void Show(Strength s)
+    {
+        var i = Strength.All.ToList().FindIndex(x => x.Id == s.Id);
+        telling = true; slider.Value = i; telling = false; Move(i);
+    }
+    private void Move(double at)
+    {
+        var now = (int)Math.Round(at);
+        Canvas.SetLeft(knob, At(at) - Knob / 2); fill.Width = At(at);
+        for (var i = 0; i < dots.Count; i++)
+        {
+            dots[i].Background = Strip.Fill(i <= at ? Strip.Clean : Strip.Paper, i <= at ? 1 : 0.4);
+            names[i].Foreground = Strip.Fill(i == now ? Strip.Clean : Strip.Paper, i == now ? 1 : 0.62);
+        }
+        hint.Text = Strength.All[now].Hint;
+        AutomationProperties.SetHelpText(slider, $"{Strength.All[now].Name}: {Strength.All[now].Hint}");
     }
 }
 

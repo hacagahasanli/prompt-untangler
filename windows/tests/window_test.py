@@ -1,5 +1,5 @@
 """Drives the real app on a real Windows desktop: Notepad, the shortcut, the clipboard, the mouse.
-Usage: python window_test.py <PromptUntangler.exe> <folder for screenshots> <flow|limits|paste|tray|size|category>   (needs pywin32, pillow and pywinauto; takes over the desktop)"""
+Usage: python window_test.py <PromptUntangler.exe> <folder for screenshots> <flow|limits|paste|tray|size|category|strength>   (needs pywin32, pillow and pywinauto; takes over the desktop)"""
 import ctypes, json, os, subprocess, sys, time
 import win32api, win32clipboard as cb, win32con, win32gui, win32process
 from PIL import ImageGrab
@@ -185,7 +185,7 @@ def tray():
     for n, how in enumerate(("left", "right")):
         found[0].click_input(button=how); time.sleep(1); shot(f"t-menu-{how}")
         items = [m.window_text() for w in d.windows(process=p.pid) for m in w.descendants(control_type="MenuItem")]
-        check(f"{how} click opens the menu", "Fix what I copied" in items and "Fix it as Gaming" in items and "My category: General" in items and "Always keep at the top" in items and "Quit" in items, items)
+        check(f"{how} click opens the menu", "Fix what I copied" in items and "Fix it as Gaming" in items and "My category: General" in items and "Strength: Fix" in items and "Always keep at the top" in items and "Quit" in items, items)
         if how == "left": keys(win32con.VK_ESCAPE); time.sleep(0.5); found = found if found[0].is_visible() else found
     for w in d.windows(process=p.pid):
         for m in w.descendants(control_type="MenuItem"):
@@ -273,6 +273,39 @@ def category():
     check("Notepad still has the focus", win32gui.GetForegroundWindow() == pad)
     board(DRAFT); shortcut(); done(); check("General sends no field", sent() == "none", sent())
 
-{"category": category, "size": size, "tray": tray, "flow": flow, "limits": limits, "paste": paste}[PART]()
+def strength():
+    """The slider: how far a result goes beyond the draft."""
+    global p, result
+    from pywinauto import Desktop
+    d = Desktop(backend="uia"); FAKE = os.path.join(os.environ["TEMP"], "fake-claude.json")
+    def saved():
+        with open(os.path.join(DATA, "settings.json")) as f: return json.load(f).get("Strength", "fix")
+    def sent():
+        with open(FAKE, encoding="utf-8") as f: s = json.load(f)["draft"]
+        return s.split('<strength name="')[1].split('"')[0] if "<strength" in s else "none", s
+    def names(): return [b.window_text() for b in d.window(handle=strip()).descendants(control_type="Button")]
+    def open_picker():
+        [b for b in d.window(handle=strip()).descendants(control_type="Button") if b.window_text().startswith("Category")][0].click_input(); time.sleep(0.5)
+    def at(x, y=75):
+        l, t, r, _ = win32gui.GetWindowRect(strip()); k = (r - l) / 660; win32api.SetCursorPos((int(l + x * k), int(t + y * k))); time.sleep(0.12)
+    def done(): return wait(lambda: board() not in ("", DRAFT), 12)
+    FIX, BOOST, INVENT = 166, 255, 344 # where the three stops are
+
+    settings(Keep=True, Category="gaming"); away(); p = start(); wait(small, 5); focus()
+    board(DRAFT); away(); shortcut(); check("starts on Fix", done() and sent()[0] == "none", sent()[0]); time.sleep(0.5); check("Fix is not mentioned", any(n == "Category: Gaming, strength: Fix" for n in names()), names())
+    open_picker(); shot("p-1-slider"); asked = os.path.getmtime(FAKE)
+    at(FIX); win32api.mouse_event(win32con.MOUSEEVENTF_LEFTDOWN, 0, 0); at(210); at(BOOST); at(300); shot("p-2-dragging"); at(INVENT); time.sleep(0.6)
+    check("nothing starts while dragging", os.path.getmtime(FAKE) == asked and saved() == "fix", saved())
+    win32api.mouse_event(win32con.MOUSEEVENTF_LEFTUP, 0, 0); time.sleep(0.8); shot("p-3-invent")
+    s = sent(); check("letting go rewrites the prompt in hand", s[0] == "Invent" and '<field name="Gaming"' in s[1], s[0]); check("the draft is the original one", "landing pgae" in s[1]); check("ideas of the category are sent", "creative director whose games" in s[1])
+    check("it stays", saved() == "invent", saved()); time.sleep(6); check("the strip says so", any(n == "Category: Gaming, strength: Invent" for n in names()), names()); shot("p-4-done")
+    board(DRAFT); shortcut("B"); time.sleep(0.8); s = sent(); check("it holds for every category", s[0] == "Invent" and '<field name="Development"' in s[1], s[0]); done(); time.sleep(0.5)
+    board("something else"); asked = os.path.getmtime(FAKE); open_picker(); click(BOOST, 75); time.sleep(1.2)
+    check("a click on a stop works, and leaves other copies alone", saved() == "boost" and os.path.getmtime(FAKE) == asked, saved())
+    open_picker(); at(BOOST); win32api.mouse_event(win32con.MOUSEEVENTF_LEFTDOWN, 0, 0); at(FIX); at(40, 300); time.sleep(0.4); win32api.mouse_event(win32con.MOUSEEVENTF_LEFTUP, 0, 0); time.sleep(0.6)
+    check("letting go outside the strip counts too", saved() == "fix", saved()); shot("p-5-fix")
+    check("Notepad still has the focus", win32gui.GetForegroundWindow() == pad)
+
+{"category": category, "strength": strength, "size": size, "tray": tray, "flow": flow, "limits": limits, "paste": paste}[PART]()
 p.kill(); time.sleep(2); check("no Claude left running", processes("python.exe") <= 2, processes("python.exe"))
 print("\nFAILED: " + ", ".join(failed) if failed else "\nall passed"); sys.exit(bool(failed))

@@ -31,16 +31,27 @@ public static class Rules
 }
 
 /// The user's line of work, read from the same file as the rules.
-public sealed record Category(string Id, string Name, string Key, string Guide)
+public sealed record Category(string Id, string Name, string Key, string Guide, string Ideas)
 {
-    private static readonly string Swift = Rules.Source(), Limits = Part("let fieldRule = \"\"\"\n([\\s\\S]*?)\n\"\"\"");
-    public static readonly IReadOnlyList<Category> All = Regex.Matches(Swift, "Category\\(id: \"(\\w+)\", name: \"(\\w+)\", key: \"(\\w?)\", guide: \"\"\"\n([\\s\\S]*?)\n\"\"\"")
-        .Select(m => new Category(m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value, m.Groups[4].Value.Trim())).ToList();
+    private static readonly string Swift = Rules.Source(), Limits = Part("fieldRule"), StrongLimits = Part("strongFieldRule");
+    public static readonly IReadOnlyList<Category> All = Regex.Matches(Swift, "Category\\(id: \"(\\w+)\", name: \"(\\w+)\", key: \"(\\w?)\", guide: \"\"\"\n([\\s\\S]*?)\n\"\"\", ideas: \"\"\"\n([\\s\\S]*?)\n\"\"\"")
+        .Select(m => new Category(m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value, m.Groups[4].Value.Trim(), m.Groups[5].Value)).ToList();
     public static Category Named(string? id) => All.FirstOrDefault(c => c.Id == id) ?? All[0];
-    private static string Part(string pattern) => Regex.Match(Swift, pattern) is { Success: true } m ? m.Groups[1].Value : throw new Failure("Rules.swift has changed shape.");
+    internal static string Part(string name) => Regex.Match(Swift, $"let {name} = \"\"\"\n([\\s\\S]*?)\n\"\"\"") is { Success: true } m ? m.Groups[1].Value : throw new Failure("Rules.swift has changed shape.");
 
     /// What goes in front of the draft.
-    public string Field => Guide.Length == 0 ? "" : $"<field name=\"{Name}\">\n{Guide}\n\n{Limits}\n</field>\n\n";
+    public string Field(Strength s) => Guide.Length == 0 ? "" : $"<field name=\"{Name}\">\n{Guide}\n\n{(s.Guide.Length == 0 ? Limits : StrongLimits)}\n</field>\n\n";
+}
+
+/// How far the result goes beyond the draft: the slider. The first one, the default, sends nothing.
+public sealed record Strength(string Id, string Name, string Hint, string Guide)
+{
+    public static readonly IReadOnlyList<Strength> All = Regex.Matches(Rules.Source(), "Strength\\(id: \"(\\w+)\", name: \"(\\w+)\", hint: \"([^\"]+)\", guide: \"\"\"\n([\\s\\S]*?)\n\"\"\"")
+        .Select(m => new Strength(m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value, m.Groups[4].Value.Trim())).ToList();
+    public static Strength Named(string? id) => All.FirstOrDefault(s => s.Id == id) ?? All[0];
+    private static readonly string Always = Category.Part("strengthRule");
+
+    public string Block(Category c) => Guide.Length == 0 ? "" : $"<strength name=\"{Name}\">\n{Guide}{(Id == "invent" ? "\n\nWhat an idea is worth here\n" + c.Ideas : "")}\n\n{Always}\n</strength>\n\n";
 }
 
 /// Keeps secrets out of what is sent, and keeps blocks the model must not touch intact.
@@ -221,12 +232,12 @@ public sealed class Engine
     public void Cancel() { lock (gate) { active?.Stop(); active = null; } }
     public void Shutdown() { lock (gate) { spare?.Stop(); spare = null; } Cancel(); }
 
-    public static string Message(Shield.Sealed hidden, string language, Category category) =>
-        category.Field + (hidden.Notes.Count > 0 ? $"<hidden>\n{string.Join("\n", hidden.Notes)}\n</hidden>\n\n" : "")
-        + $"<draft>\n{hidden.Text}\n</draft>\n\nWrite the master prompt for this draft. Output only that message." + (language == "en" ? " Write it in English." : "");
+    public static string Message(Shield.Sealed hidden, string language, Category category, Strength strength) =>
+        category.Field(strength) + (hidden.Notes.Count > 0 ? $"<hidden>\n{string.Join("\n", hidden.Notes)}\n</hidden>\n\n" : "")
+        + strength.Block(category) + $"<draft>\n{hidden.Text}\n</draft>\n\nWrite the master prompt for this draft. Output only that message." + (language == "en" ? " Write it in English." : "");
 
     /// The draft becomes a master prompt.
-    public async Task<string> Write(string draft, Category category, Action<string> onText, CancellationToken stop = default)
+    public async Task<string> Write(string draft, Category category, Strength strength, Action<string> onText, CancellationToken stop = default)
     {
         draft = draft.Replace("\r\n", "\n").Trim();
         if (draft.Length < 2) throw new Failure("There is no text.");
@@ -242,7 +253,7 @@ public sealed class Engine
                 worker = spare?.Ready == true ? spare : new Worker(Language);
                 spare = null; active = worker;
             }
-            var body = (await worker.Ask(Message(hidden, Language, category) + extra, onText)).Trim();
+            var body = (await worker.Ask(Message(hidden, Language, category, strength) + extra, onText)).Trim();
             var lost = Shield.Missing(hidden.Text, body);
             if (lost.Count == 0 && Shield.Unseal(body, hidden) is { } whole) return whole;
             extra = "\n\nImportant: keep each of these exactly once: " + string.Join(", ", lost.Concat(hidden.Parts.Select((_, n) => $"⟦{n + 1}⟧")));

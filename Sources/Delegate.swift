@@ -11,7 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var returnTo: Form?
     private var status: NSStatusItem!
     private var hotKeys: [String: EventHotKeyRef] = [:]
-    private var made = Category.named("general") // what the last result was written as
+    private var made = Category.named("general"), madeStrength = Strength.all[0] // what the last result was written as
     private var run = 0
     private var restTimer: Timer?
     private var lastDraft = "", lastResult = ""
@@ -20,7 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let board = ProcessInfo.processInfo.environment["UNTANGLER_BOARD"].map { NSPasteboard(name: .init($0)) } ?? .general
 
     func applicationDidFinishLaunching(_ n: Notification) {
-        model.category = mine
+        model.category = mine; model.strength = strength
         buildPanels(); buildMenu()
         if keep { go(.mini) }
         registerHotKeys()
@@ -43,7 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let other = once != nil && once!.id != made.id
         if model.busy { return other ? start(lastDraft, as: once!, again: true) : stop() }
         let text = board.string(forType: .string)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        if !lastResult.isEmpty, text == lastResult, other, !lastDraft.isEmpty { return start(lastDraft, as: once!, again: true) }
+        if !lastResult.isEmpty, text == lastResult, other || strength.id != madeStrength.id, !lastDraft.isEmpty { return start(lastDraft, as: once ?? made, again: true) }
         if !lastResult.isEmpty, text == lastResult { // our own output: show it again, do not rewrite a rewrite
             if model.form == .strip { return keep ? shrink() : close() }
             screen = mouseScreen; expand(); restLater(6); return
@@ -53,19 +53,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         start(text, as: once ?? mine)
     }
 
-    /// `again`: the same draft for another category.
+    /// `again`: the same draft for another category or strength.
     private func start(_ text: String, as category: Category, again: Bool = false) {
         run += 1; Engine.shared.cancel()
         let id = run, stamp = board.changeCount
         if again { paster.forget() } else { paster.remember() }
         made = category; model.category = category
+        let strength = strength; madeStrength = strength; model.strength = strength
         lastDraft = text; lastResult = ""
         returnTo = nil; screen = mouseScreen
         model.begin(); go(small ? .mini : .strip)
         Task {
             var drawn = Date.distantPast
             do {
-                let result = try await Engine.shared.write(text, as: category) { partial in
+                let result = try await Engine.shared.write(text, as: category, strength) { partial in
                     DispatchQueue.main.async { // at most 12 updates a second: the eye gains nothing from more, the layout costs
                         guard self.run == id, self.model.busy, Date().timeIntervalSince(drawn) > 0.08 else { return }
                         drawn = Date()
@@ -103,9 +104,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Picked in the strip: it stays, and the prompt in hand is written again for it.
     private func choose(_ c: Category) {
         mine = c; model.picking = false; model.category = c
+        if c.id != made.id, inHand { start(lastDraft, as: c, again: true) }
+    }
+    /// How far results go beyond the draft, for every category.
+    private var strength: Strength {
+        get { .named(UserDefaults.standard.string(forKey: "strength") ?? "") }
+        set { UserDefaults.standard.set(newValue.id, forKey: "strength"); if !model.busy { model.strength = newValue } }
+    }
+    private func strengthen(_ s: Strength) {
+        strength = s; model.picking = false; model.strength = s
+        if s.id != madeStrength.id, inHand { start(lastDraft, as: made, again: true) }
+    }
+    /// The prompt being written, or the last one if it is still what the user has copied. Otherwise they have moved on.
+    private var inHand: Bool {
         let copied = board.string(forType: .string)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let inHand = model.busy || (!copied.isEmpty && (copied == lastResult || copied == lastDraft)) // otherwise the user has moved on
-        if c.id != made.id, inHand, !lastDraft.isEmpty { start(lastDraft, as: c, again: true) }
+        return !lastDraft.isEmpty && (model.busy || (!copied.isEmpty && (copied == lastResult || copied == lastDraft)))
     }
 
     // MARK: size and place
@@ -161,11 +174,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             Card(m: model, act: .init(stop: { [weak self] in self?.stop() }, copy: { [weak self] in self?.copyShown() },
                                       retry: { [weak self] in self.map { $0.start($0.lastDraft, as: $0.made) } }, toggle: { [weak self] in self?.toggleOpen() },
                                       shrink: { [weak self] in self?.shrink() }, close: { [weak self] in self?.close() },
-                                      choose: { [weak self] in self?.choose($0) }))
+                                      choose: { [weak self] in self?.choose($0) }, strengthen: { [weak self] in self?.strengthen($0) }))
             Spacer(minLength: 0)
         }.frame(maxWidth: .infinity))
         mini = make(Mini(m: model) { [weak self] in self?.expand() })
         model.resized = { [weak self] in self?.placeMini() }
+        model.picked = { [weak self] in self.map { $0.panel.setFrame($0.stripFrame, display: true) } }
     }
 
     private var mouseScreen: NSScreen { NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main ?? NSScreen.screens[0] }
@@ -177,7 +191,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     /// Flush with the menu bar, centred. No larger than it has to be, because it can stay there for hours.
     private var stripFrame: NSRect {
-        let size = model.open ? NSSize(width: 660, height: 440) : NSSize(width: 570, height: 96)
+        var size = model.open ? NSSize(width: 660, height: 440) : NSSize(width: 570, height: 96)
+        if model.picking { size.height += Card.sliderRow }
         let top = min(screen.visibleFrame.maxY, screen.frame.maxY - screen.safeAreaInsets.top)
         return .init(x: screen.frame.midX - size.width / 2, y: top - size.height, width: size.width, height: size.height)
     }
@@ -279,6 +294,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             i.target = self; i.state = c.id == mine.id ? .on : .off; i.representedObject = c.id; choices.addItem(i)
         }
         menu.addItem(.separator()); own.submenu = choices; menu.addItem(own)
+        let far = NSMenuItem(title: "Strength: \(strength.name)", action: nil, keyEquivalent: ""), stops = NSMenu()
+        for s in Strength.all {
+            let i = NSMenuItem(title: "\(s.name): \(s.hint.prefix(1).lowercased() + s.hint.dropFirst())", action: #selector(setStrength), keyEquivalent: "")
+            i.target = self; i.state = s.id == strength.id ? .on : .off; i.representedObject = s.id; stops.addItem(i)
+        }
+        far.submenu = stops; menu.addItem(far)
         if !lastResult.isEmpty {
             menu.addItem(.separator())
             add("Copy last result", #selector(copyResult)); add("Copy my original text", #selector(copyDraft))
@@ -297,6 +318,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     @objc private func triggerOnce(_ i: NSMenuItem) { fix(as: .named(i.representedObject as! String)) }
     @objc private func setCategory(_ i: NSMenuItem) { mine = .named(i.representedObject as! String); if !model.busy { model.category = mine } }
+    @objc private func setStrength(_ i: NSMenuItem) { strengthen(.named(i.representedObject as! String)) }
     @objc private func copyResult() { copy(lastResult) }
     @objc private func copyDraft() { copy(lastDraft) }
     @objc private func setLanguage(_ i: NSMenuItem) {
