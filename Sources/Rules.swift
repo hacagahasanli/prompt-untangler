@@ -117,6 +117,13 @@ From the draft's words to the term:
 - stiff or robotic characters: anticipation, follow-through, animation blending, foot sliding
 - dumb enemies: AI states, perception, aggro range, attack slots
 - stutter: frame time and hitches, naming the moment it happens
+- looks fake, flat or like plastic, "make it real": the missing layer by name, that is normal and roughness maps for surfaces, ambient occlusion and soft shadows for weight, an HDRI sky for believable light
+- lifeless world: particles, wind in the plants, fog with depth, ambient sound
+- does not feel fast: motion blur, a field of view that widens with speed, objects close to the road, camera lag
+- colours do not belong together: colour grading, a limited palette, value contrast
+- cheap interface: visual hierarchy, spacing, states, transitions
+- weak or empty sound: layered impacts, pitch variation, ambience, music that follows the tension
+"Make it look real" or "make it better" gives the recipient nothing to do; the name of the technique and what it does to a thing in this game does. When a draft is about how a game looks, moves or sounds, those names are the answer, and four to seven may be used, each tied to something the draft mentions.
 
 What the trade looks at, by kind of work. Pick the line that applies and use it to make vague words of the draft exact:
 - A new game: what the player does and decides every few seconds, the feeling to chase, controls that suit the named platform (two people on one phone means simultaneous touches), instant restart, a tenth round that differs from the first. Core loop first, fun with plain shapes, then art and juice.
@@ -193,6 +200,38 @@ Think as the creative director who finds the line everybody repeats.
     ]
 }
 
+/// The game trade's toolbox. Sent with Gaming only when the user asked for more than a correction.
+/// The Windows version reads it by name.
+let gameCraft = """
+"Make it look real" and "make it beautiful" do nothing. A named technique, tied to one thing in this game and to what the player then sees, does. "A roughness map so the ice shines and the tyres stay dull" is an instruction; "realistic materials" is a wish. This is the toolbox:
+- Shapes: a silhouette with real detail before any texture: layered drooping branches with snow lying on them instead of a cone, alpha-cut foliage, bevelled edges that catch the light, broken outlines on rocks and roofs, varied size, tilt and spacing so nothing is stamped twice.
+- Surfaces: procedural noise breaks up flat colour (snow, sand, rust); a normal map presses in tracks, bricks, scratches; a roughness map separates wet from dry, ice from rubber; a metalness map; subsurface scattering lets snow, skin, wax and leaves glow from inside; decals leave blood, burns, skid marks; triplanar mapping hides stretched cliffs; vertex displacement for real dents and footprints; emissive for neon, lava, eyes.
+- Light: an HDRI sky sets the hour and lights everything with it; one key light with a clear direction, a rim light to cut the hero from the background; a low sun that lays long soft shadows across the ground the player moves on; ambient occlusion where things touch; bounced light (baked lightmaps, light probes); volumetric light for headlights, windows, torches; flicker; light cookies for blinds and leaves.
+- Water, air, weather: planar reflection for a still lake, screen-space reflection for a wet road; refraction, depth colour and foam at the shore; height fog, aerial perspective; rain with splashes and wet surfaces; snow that settles; heat haze; wind in a vertex shader for grass, cloth, trees.
+- Effects: particles thrown by the thing that causes them (snow off the wheel, sparks along the wall); trails; soft particles for smoke and dust; shockwave distortion; dissolve; debris that stays on the ground.
+- The lens: motion blur and widening field of view for speed; depth of field to point at something; bloom only on what is really bright; tone mapping (ACES, AgX); a colour grade that gives the whole game one mood; vignette and grain in small doses.
+- Drawn and stylised: cel shading with a two or three step ramp, outlines, hatching or halftone, painted textures, a limited palette, strong silhouettes; in 2D parallax layers, normal-mapped sprites under moving light, squash and stretch, smear frames, a consistent pixel grid.
+- Bodies and movement: anticipation, follow-through, overlapping action; foot and hand IK; blend spaces, additive lean and breathing, look-at; ragdoll blended from the hit; procedural recoil; suspension and body roll, weight transfer, tyre slip for vehicles; springs and secondary motion for hair, tails, antennas.
+- Camera: spring arm, look-ahead, dead zone, damping, trauma-based shake, a push-in at the decisive moment, framing that keeps the threat in sight.
+- Impact: hit-stop, hit flash, knockback, pose on contact, impact sound with a low layer and a sharp layer, controller vibration, the world reacting (dust, birds, glass).
+- Sound: a layered engine or footstep by surface, pitch and volume variation, occlusion behind walls, reverb of the room, ducking, music in layers that rise with danger, silence before the big moment.
+- Interface: information living in the world (a gauge on the back, a crack in the visor), hierarchy, easing on every change, numbers that count up, focus states, one display typeface with character.
+- World and opponents: composition with a landmark, leading lines, light that shows the way, environmental storytelling, modular pieces with varied scale; enemies with telegraphs, perception, flanking, barks that say what they are about to do; crowds with varied timing.
+- Keeping it smooth: instancing, level of detail, baked instead of live light, object pooling, a cheaper substitute for the weak device.
+
+How to use it
+- For a whole game, or a wish about how it looks, moves or sounds: first see this game's own frame, the one that would be its store picture. What is close, in the middle and far away, where the light comes from, which one or two colours rule and which small accent the eye goes to, what is wet, soft, hot, moving? Write that frame in one sentence at the head of the group: techniques without a picture to build give a correct, forgettable screen. Then choose the five to eight techniques that build that frame, and no others. The list above is where you start; a more exact technique you know is better.
+- Every technique is written with its object and its visible result, in the draft's language with the English name inside: "Planar reflection gölü güzgüyə çevirsin, meşə tərs görünsün". A bare list of names is a failure. So is a technique with nothing in this game to work on.
+- Go through the things the draft names and the frame shows (the road, the lake, the forest, the car): each gets what makes it believable, its shape or its surface, starting with what fills most of the screen. Whatever is left without one comes back as a cone or a box and spoils the rest. One line can serve two things. They are in view during ordinary play, from the first seconds on, not only in one special place.
+- Say how strong an effect is where too much of it ruins the frame: fog that still shows the far trees, a beam that does not wash out what it lights, motion blur only at the far edges, a tail light that tints the snow without painting it. Evening and night stay readable: something (the last sky, the moon, snow, a lamp) still gives the ground and the distance their shape, unless darkness is the game itself.
+- Spread them: surface, light, air or effects, movement, the lens, sound. Seven kinds of light and no movement is a dead picture.
+- They serve one look and the feeling of the game. If the draft names a style, the platform or "simple", that rules: no subsurface scattering in pixel art, no planar reflection on a cheap phone. If it names none, commit to the one look that makes this idea strongest, in a phrase; engine and tools remain the recipient's choice.
+- Put them in one group of their own (in Azerbaijani "Görüntü və hiss:"), after how it plays. Then one line on order: the game is fun with plain shapes first; then light, surfaces, effects, lens and sound are added one layer at a time, each looked at in a screenshot from the game's own camera, and kept only if the player still reads the action at once and it stays smooth.
+- For one weak thing (an animation, a hit, a menu, the water) take only the techniques of that thing, two to five of them.
+- A bug, a question, balance, rules or a short reply needs none of this.
+- For a whole game this group comes on top of the length given above, up to 60 words, one short line per technique. It pays for itself elsewhere: the order of work, the free choice of tools, playing it through and saying what could not be tried fit into two short sentences at the end, and with ideas asked for, two extra ideas are enough.
+"""
+
 /// How far the result goes beyond the draft: the slider. Like a category it travels with the draft, so a warm process fits every setting.
 /// The Windows version reads this list too: keep the shape. The first one, the default, sends nothing.
 struct Strength {
@@ -238,7 +277,7 @@ Whatever the strength
 - For a small change, a few strong sentences are enough; the lengths above are for whole things.
 """
 func strong(_ s: Strength, _ c: Category) -> String {
-    s.guide.isEmpty ? "" : "<strength name=\"\(s.name)\">\n\(s.guide)\(s.id == "invent" ? "\n\nWhat an idea is worth here\n" + c.ideas : "")\n\n\(strengthRule)\n</strength>\n\n"
+    s.guide.isEmpty ? "" : "<strength name=\"\(s.name)\">\n\(s.guide)\(s.id == "invent" ? "\n\nWhat an idea is worth here\n" + c.ideas : "")\(c.id == "gaming" ? "\n\nThe craft\n" + gameCraft : "")\n\n\(strengthRule)\n</strength>\n\n"
 }
 
 /// What goes in front of the draft. The limits come last because they matter most: without them the guide turns into invented requirements.

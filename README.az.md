@@ -45,6 +45,8 @@ Zolaqda kateqoriyanın adına bas və slider-i sürüşdür. Standart seçim *Fi
 - **Boost:** öz ideyanı tam gücü ilə yazır. Ümumi sözlər dəqiq səhnəyə çevrilir, ideyadakı boşluqlar dolur.
 - **Invent:** bunların üstünə bir əsas ideya və bir neçə kiçik ideya əlavə edir. Kiçik ideyalar ayrıca siyahıdadır, bəyənmədiyini silirsən.
 
+**Gaming**-də *Boost* və *Invent* görüntünü də qurur. "Real görünsün" AI-a heç nə demir, ona görə prompt bir əsas kadr təsvir edir və onu quran texnikaları nəticəsi ilə birlikdə yazır: "*normal map* təkər izini qara bassın", "*planar reflection* gölü güzgüyə çevirsin". Forma, səth, işıq, su, effekt, kamera, animasiya, zərbə, səs və interfeys daxildir.
+
 Seçim bütün kateqoriyalar üçün qalır, əldəki prompt da yenidən yazılır. Menyuda *Strength* adı ilə də var. Qısa suallar hər gücdə qısa qalır, bug-lara ideya əlavə olunmur.
 
 ## Pəncərə

@@ -103,6 +103,8 @@ Click the category in the strip and drag the slider. *Fix* is the default.
 
 It stays where you leave it, for every category, and a prompt you haven't replaced on the clipboard is written again. You'll also find it in the menu under *Strength*. At any strength, short questions stay short and bug reports get no ideas.
 
+In **Gaming**, *Boost* and *Invent* also direct the picture. "Make it look real" gives an AI nothing to do, so the prompt describes one key frame and names the techniques that build it, each with what you should see: "a *normal map* presses the tyre tracks into the snow", "*planar reflection* turns the lake into a mirror". It covers shapes, surfaces, light, water, effects, camera, animation, impact, sound and interface.
+
 What *Invent* made of "a small cat pushes everything off the shelves before its owner gets home, the more the better, make it funny" (translated from an Azerbaijani run):
 
 > The cat is small and can't reach the top shelves, so it climbs on what it has already knocked down to push off what is higher up. The more the house falls apart, the higher the cat gets.

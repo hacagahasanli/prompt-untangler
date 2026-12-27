@@ -49,9 +49,9 @@ public sealed record Strength(string Id, string Name, string Hint, string Guide)
     public static readonly IReadOnlyList<Strength> All = Regex.Matches(Rules.Source(), "Strength\\(id: \"(\\w+)\", name: \"(\\w+)\", hint: \"([^\"]+)\", guide: \"\"\"\n([\\s\\S]*?)\n\"\"\"")
         .Select(m => new Strength(m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value, m.Groups[4].Value.Trim())).ToList();
     public static Strength Named(string? id) => All.FirstOrDefault(s => s.Id == id) ?? All[0];
-    private static readonly string Always = Category.Part("strengthRule");
+    private static readonly string Always = Category.Part("strengthRule"), Craft = Category.Part("gameCraft");
 
-    public string Block(Category c) => Guide.Length == 0 ? "" : $"<strength name=\"{Name}\">\n{Guide}{(Id == "invent" ? "\n\nWhat an idea is worth here\n" + c.Ideas : "")}\n\n{Always}\n</strength>\n\n";
+    public string Block(Category c) => Guide.Length == 0 ? "" : $"<strength name=\"{Name}\">\n{Guide}{(Id == "invent" ? "\n\nWhat an idea is worth here\n" + c.Ideas : "")}{(c.Id == "gaming" ? "\n\nThe craft\n" + Craft : "")}\n\n{Always}\n</strength>\n\n";
 }
 
 /// Keeps secrets out of what is sent, and keeps blocks the model must not touch intact.
