@@ -12,29 +12,43 @@ Kopyaladığın qarışıq mətni master prompt-a çevirən Mac və Windows app-
 
 ## Quraşdırma
 
+Hər iki sistemdə quraşdırılmış və giriş edilmiş [Claude Code](https://code.claude.com/docs/en/setup) lazımdır.
+
 ### Mac
 
-macOS 13+, Xcode Command Line Tools və giriş edilmiş [Claude Code](https://code.claude.com/docs/en/setup) lazımdır.
+macOS 13+, Apple silicon və ya Intel.
+
+1. [PromptUntangler-mac.zip](https://github.com/hacagahasanli/prompt-untangler/releases/latest/download/PromptUntangler-mac.zip) faylını yüklə, aç və app-ı *Applications* qovluğuna at.
+2. Aç. App Apple tərəfindən təsdiqlənməyib, ona görə macOS ilk dəfə onu bloklayır: **System Settings → Privacy & Security** bölməsində aşağı düş və **Open Anyway** seç.
+
+Yüklənən fayla etibar etmək istəmirsənsə, özün qur (Xcode Command Line Tools lazımdır):
 
 ```bash
-git clone https://github.com/hacagahasanli/prompt-untangler.git
-cd prompt-untangler
-./build.sh
-open ~/Applications/PromptUntangler.app
+git clone https://github.com/hacagahasanli/prompt-untangler.git && cd prompt-untangler && ./build.sh && open ~/Applications/PromptUntangler.app
 ```
 
 ### Windows
 
-Windows 10 və ya 11 (64-bit) və giriş edilmiş Claude Code lazımdır. [PromptUntangler.exe](https://github.com/hacagahasanli/prompt-untangler/releases/latest/download/PromptUntangler.exe) faylını yüklə və aç. Fayl imzalı deyil, ona görə Windows xəbərdarlıq edə bilər: **More info**, sonra **Run anyway** seç. İkon saatın yanında, bəzən **^** oxunun arxasında olur.
+Windows 10 və ya 11 (64-bit). [PromptUntangler.exe](https://github.com/hacagahasanli/prompt-untangler/releases/latest/download/PromptUntangler.exe) faylını yüklə və aç. Fayl imzalı deyil, ona görə Windows xəbərdarlıq edə bilər: **More info**, sonra **Run anyway** seç. İkon saatın yanında, bəzən **^** oxunun arxasında olur.
 
 Qısayollar: **Ctrl+C**, **Ctrl+Alt+D**, **Ctrl+V**.
 
+### Claude Code plugin-i
+
+Eyni qaydalar app-sız, Linux-da da işləyir:
+
+```bash
+claude plugin marketplace add hacagahasanli/prompt-untangler && claude plugin install prompt-untangler@prompt-untangler
+```
+
+Sonra `/untangle gaming boost qaralaman` yaz. Promptu göstərir və gözləyir.
+
 ## Kateqoriya
 
-Hansı sahədə işlədiyini seç, prompt həmin sahənin dilində yazılsın: *General* (hər mövzu), *Gaming*, *Development*, *Copywriting*. Qaralama başqa mövzudadırsa, həmişəki kimi yazılır.
+Hansı sahədə işlədiyini seç, prompt həmin sahənin dilində yazılsın: *General* (hər mövzu), *Gaming*, *Reels* (oyundan qısa video), *Development*, *Copywriting*. Qaralama başqa mövzudadırsa, həmişəki kimi yazılır.
 
 - **Daimi seçim:** ikon → *My category*. ⌃⌥D həmişə onu işlədir.
-- **Yalnız bir prompt üçün:** ⌃⌥G (Gaming), ⌃⌥B (Development), ⌃⌥W (Copywriting). Windows-da Ctrl+Alt+G, B, W.
+- **Yalnız bir prompt üçün:** ⌃⌥G (Gaming), ⌃⌥R (Reels), ⌃⌥B (Development), ⌃⌥W (Copywriting). Windows-da Ctrl+Alt+G, R, B, W.
 - **Zolaqda:** kateqoriyanın adına bas, başqasını seç. Seçim qalır, əldəki prompt da həmin sahə üçün yenidən yazılır.
 
 ## Güc
@@ -46,6 +60,10 @@ Zolaqda kateqoriyanın adına bas və slider-i sürüşdür. Standart seçim *Fi
 - **Invent:** bunların üstünə bir əsas ideya və bir neçə kiçik ideya əlavə edir. Kiçik ideyalar ayrıca siyahıdadır, bəyənmədiyini silirsən.
 
 **Gaming**-də *Boost* və *Invent* görüntünü də qurur. "Real görünsün" AI-a heç nə demir, ona görə prompt bir əsas kadr təsvir edir və onu quran texnikaları nəticəsi ilə birlikdə yazır: "*normal map* təkər izini qara bassın", "*planar reflection* gölü güzgüyə çevirsin". Forma, səth, işıq, su, effekt, kamera, animasiya, zərbə, səs və interfeys daxildir.
+
+**Reels** oyundan Reels, Shorts və TikTok videosu üçündür. Hekayəni uydurmur, Claude-a onu oyunun özündən tapdırır: ilk kadr, nəyin gözlənildiyi, zərbənin yeri, sonluq. Əlindəki yazıdan klip kəsmək, AI video üçün kadr, ssenari və mağaza şəkilləri üçün də işləyir.
+
+**Development**-də səhifə və ekran qaralamaları dizayner gözü ilə yazılır: birinci ekran bir cümlə ilə, sonra şrift, rəng, düzülüş və hərəkət.
 
 Seçim bütün kateqoriyalar üçün qalır, əldəki prompt da yenidən yazılır. Menyuda *Strength* adı ilə də var. Qısa suallar hər gücdə qısa qalır, bug-lara ideya əlavə olunmur.
 

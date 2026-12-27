@@ -2,7 +2,7 @@
 
 ## 1.5
 
-- **Reels**, a new category (⌃⌥R, Ctrl+Alt+R): short vertical videos from your game, clips from footage you already have, shots for an AI video generator, shot lists and store pictures. At *Boost* and *Invent* it plans the clip second by second.
+- **Reels**, a new category (⌃⌥R, Ctrl+Alt+R): short vertical videos from your game, clips from footage you already have, shots for an AI video generator, shot lists and store pictures. The story comes from your game, not from a template: Claude plays it first.
 - **Development** knows design too. For a page or a screen, *Boost* and *Invent* describe the finished first screen and the decisions that build it, instead of "modern and beautiful".
 - **A download for the Mac**, for Apple silicon and Intel. No need to build it yourself any more.
 - **A Claude Code plugin** with the same rules: `/untangle your messy prompt`. It needs no app and works on Linux as well.

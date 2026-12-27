@@ -260,6 +260,7 @@ def category():
     board(DRAFT); away(); shortcut(); check("own category is written for", done() and sent() == "Gaming", sent()); time.sleep(0.5); shot("c-1-gaming")
     board(DRAFT); shortcut("W"); time.sleep(0.8); shot("c-2-copywriting"); check("Ctrl+Alt+W is for copywriting", done() and sent() == "Copywriting", sent())
     check("for that prompt only", saved() == "gaming", saved()); time.sleep(0.5)
+    board(DRAFT); shortcut("R"); check("Ctrl+Alt+R is for reels", done() and sent() == "Reels", sent()); time.sleep(0.5)
     board(DRAFT); shortcut("G"); time.sleep(1.5); shortcut("B"); time.sleep(0.8); check("another category starts it again", sent() == "Development" and board() == DRAFT, sent()); check("and finishes", done())
     time.sleep(0.5); asked = os.path.getmtime(FAKE); shortcut("B"); time.sleep(2); check("the same category does not rewrite", os.path.getmtime(FAKE) == asked)
     if not strip():

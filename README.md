@@ -129,7 +129,7 @@ It stays where you leave it, for every category, and a prompt you haven't replac
 
 In **Gaming**, *Boost* and *Invent* also direct the picture. "Make it look real" gives an AI nothing to do, so the prompt describes one key frame and names the techniques that build it, each with what you should see: "a *normal map* presses the tyre tracks into the snow", "*planar reflection* turns the lake into a mirror". It covers shapes, surfaces, light, water, effects, camera, animation, impact, sound and interface.
 
-In **Reels**, the category for game videos, they plan the clip second by second: what the first frame shows, what the viewer waits for, where the hit lands and how the end loops into the start. It covers clips staged in your own game, cuts from footage you have, shots for an AI video generator, shot lists and store pictures.
+**Reels** is for game videos. A plot written by someone who has never seen your game makes a dull clip, so the prompt has Claude play it first, find what is tense or funny in its own rules, and build the clip on that: what the first frame shows, what is held back, how it ends. It also covers cuts from footage you have, shots for an AI video generator, shot lists and store pictures.
 
 In **Development**, a draft about a page or a screen gets a designer's eye: the finished first screen in one sentence, then the type, colour, layout and motion that build it. Backend work and bugs are left alone.
 
