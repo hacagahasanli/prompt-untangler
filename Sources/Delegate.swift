@@ -254,7 +254,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let n = Int(id.id)
             MainActor.assumeIsolated { (NSApp.delegate as? AppDelegate)?.fix(as: n > 0 && n < Category.all.count ? Category.all[n] : nil) }; return noErr
         }, 1, &spec, nil, nil)
-        let codes = ["": kVK_ANSI_D, "G": kVK_ANSI_G, "B": kVK_ANSI_B, "W": kVK_ANSI_W]
+        let codes = ["": kVK_ANSI_D, "G": kVK_ANSI_G, "B": kVK_ANSI_B, "W": kVK_ANSI_W, "R": kVK_ANSI_R]
         for (n, c) in Category.all.enumerated() { // the first one, General, has no key of its own: its place is ⌃⌥D
             var ref: EventHotKeyRef?
             if let code = codes[c.key], RegisterEventHotKey(UInt32(code), UInt32(controlKey | optionKey), EventHotKeyID(signature: 0x44555A45, id: UInt32(n)), GetApplicationEventTarget(), 0, &ref) == noErr { hotKeys[c.key] = ref }

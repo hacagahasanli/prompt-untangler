@@ -1,0 +1,147 @@
+name: Build
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+    paths: ["windows/**", "Sources/**", "build.sh", "tools/**", "plugin/**", ".claude-plugin/**", ".github/workflows/build.yml"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Build
+        run: dotnet publish windows -c Release -o dist
+      - name: Fingerprint every request
+        # tools/requests.py prints the same list for the Mac app: both must send Claude the same text.
+        shell: bash
+        run: python tools/requests.py dist/PromptUntangler.exe | tr -d '\r' | tee requests-windows.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: requests-windows
+          path: requests-windows.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PromptUntangler-windows-x64
+          path: dist/PromptUntangler.exe
+
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build one app for Apple silicon and Intel
+        run: |
+          ARCHS="arm64 x86_64" ./build.sh "$PWD/dist"
+          lipo -archs dist/PromptUntangler.app/Contents/MacOS/PromptUntangler
+          codesign --verify --strict dist/PromptUntangler.app
+      - name: Fingerprint every request
+        run: python3 tools/requests.py dist/PromptUntangler.app/Contents/MacOS/PromptUntangler | tee requests-mac.txt
+      - name: It starts and stays up
+        run: |
+          dist/PromptUntangler.app/Contents/MacOS/PromptUntangler & pid=$!
+          sleep 8; kill -0 $pid; kill $pid
+      - name: The plugin carries the same rules
+        run: python3 tools/plugin.py && git diff --exit-code plugin
+      - run: ditto -c -k --keepParent dist/PromptUntangler.app PromptUntangler-mac.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PromptUntangler-mac
+          path: PromptUntangler-mac.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: requests-mac
+          path: requests-mac.txt
+
+  same:
+    # Both versions must send Claude exactly the same text.
+    needs: [build, mac]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: "requests-*", merge-multiple: true }
+      - run: diff requests-mac.txt requests-windows.txt && cat requests-mac.txt
+
+  claude:
+    # No login here, so the real Claude Code must accept the call and then say it is signed out.
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: PromptUntangler-windows-x64 }
+      - shell: pwsh
+        run: |
+          npm install -g @anthropic-ai/claude-code 2>&1 | Select-Object -Last 2
+          claude --version
+          $out = "fix teh login bug" | & ./PromptUntangler.exe --fix 2>&1 | Out-String
+          Write-Host "answer: $out"
+          if ($out -notmatch "(?i)log ?in|api key|auth") { exit 1 }
+          exit 0
+
+  desktop:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [flow, limits, paste, tray, size, category, strength]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: PromptUntangler-windows-x64 }
+      - shell: pwsh
+        run: |
+          pip install -q pywin32 pillow pywinauto
+          python -X utf8 windows/tests/window_test.py PromptUntangler.exe shots ${{ matrix.part }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots-${{ matrix.part }}
+          path: shots
+
+  release:
+    # Only for a version tag, and only once everything above has passed.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [same, claude, desktop]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: "PromptUntangler-*", merge-multiple: true }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          cat > notes.md <<EOF
+          Copy a messy prompt, press a shortcut, paste a clear one. You need [Claude Code](https://code.claude.com/docs/en/setup), installed and signed in.
+
+          **New in ${version%.*}**
+
+          $(awk -v v="## ${version%.*}" '$0 == v {on = 1; next} /^## / {on = 0} on && NF' CHANGELOG.md)
+
+          **Mac (macOS 13 or later, Apple silicon and Intel):** download PromptUntangler-mac.zip, unzip it, move the app to Applications and open it. It is not notarized by Apple, so macOS blocks it the first time: go to **System Settings → Privacy & Security** and choose **Open Anyway**. Copy a prompt and press **⌃⌥D**.
+
+          **Windows 10 or 11 (64-bit):** download PromptUntangler.exe and open it. It is not code-signed, so Windows may warn you: choose **More info**, then **Run anyway**. Copy a prompt and press **Ctrl+Alt+D**.
+
+          The Windows version passed its tests on a Windows server with a stand-in for Claude, and has had little use on everyday PCs. If something is off, please [open an issue](https://github.com/$GITHUB_REPOSITORY/issues/new/choose).
+
+          SHA-256
+          \`\`\`
+          $(sha256sum PromptUntangler-mac.zip PromptUntangler.exe)
+          \`\`\`
+          EOF
+          gh release create "$GITHUB_REF_NAME" PromptUntangler-mac.zip PromptUntangler.exe --repo "$GITHUB_REPOSITORY" --title "Prompt Untangler $GITHUB_REF_NAME" --notes-file notes.md

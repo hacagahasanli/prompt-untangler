@@ -1,0 +1,30 @@
+# Changelog
+
+## 1.5
+
+- **Reels**, a new category (⌃⌥R, Ctrl+Alt+R): short vertical videos from your game, clips from footage you already have, shots for an AI video generator, shot lists and store pictures. At *Boost* and *Invent* it plans the clip second by second.
+- **Development** knows design too. For a page or a screen, *Boost* and *Invent* describe the finished first screen and the decisions that build it, instead of "modern and beautiful".
+- **A download for the Mac**, for Apple silicon and Intel. No need to build it yourself any more.
+- **A Claude Code plugin** with the same rules: `/untangle your messy prompt`. It needs no app and works on Linux as well.
+
+## 1.4
+
+- Gaming prompts direct the picture. At *Boost* and *Invent* they describe one key frame and name the techniques that build it, each tied to something in your game and to what you should see.
+- At *Fix*, "make it look real" and "it doesn't feel fast" are answered with the exact terms too.
+
+## 1.3
+
+- A strength slider. *Fix* makes your words clear, *Boost* writes your own idea at full power, *Invent* adds ideas of its own in a separate list.
+
+## 1.2
+
+- Categories: *Gaming*, *Development* and *Copywriting* write your prompt in the words of that trade.
+
+## 1.1
+
+- It stays at the top on every Mac Space, Windows desktop and full-screen app, and shrinks to a tiny ball of thread.
+- The interface is English only. Prompts still come back in the language you wrote them in.
+
+## 1.0
+
+- First version for Mac and Windows.

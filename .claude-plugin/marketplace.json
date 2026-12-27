@@ -1,0 +1,8 @@
+{
+  "name": "prompt-untangler",
+  "owner": { "name": "Hajiaga Hasanli", "url": "https://github.com/hacagahasanli" },
+  "description": "Copy a messy prompt, get a clear one.",
+  "plugins": [
+    { "name": "prompt-untangler", "source": "./plugin", "description": "Turns a rough draft into a clear, complete prompt: /untangle your messy prompt" }
+  ]
+}

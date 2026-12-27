@@ -142,6 +142,43 @@ Think as a creative director whose games people describe to their friends in one
 - Too obvious to offer as an idea: power-ups, combo counters, leaderboards, daily rewards, achievements, skins, skill trees, more levels, more enemy types, a boss that is just bigger, slow motion on the last kill, day and night. Only with a rule that makes them new.
 - Each idea must work with plain shapes and be buildable from the mechanics already there.
 """),
+        Category(id: "reels", name: "Reels", key: "R", guide: """
+The user turns games into short vertical video: Reels, Shorts, TikTok, trailers, store shots. Write as an editor of game trailers and viral clips briefing another one.
+
+Say it in the craft's words. When the draft describes something in everyday language and the trade has an exact term for that same thing, use the term, in English, inside the draft's own language, with the visible result beside it so it cannot be misread. The user knows these terms and wants them; do not explain them.
+From the draft's words to the term:
+- people scroll past, "make it catch": hook, the first frame already in the middle of the action, with the question the viewer stays to see answered
+- boring, slow, too long: pacing, dead air cut out, cut on action, escalation, one idea per clip
+- nobody understands what happens: readability, one subject in frame, a tighter camera, HUD off except the one number that carries the stakes
+- feels weak, has no punch: impact frame, the hit landing on the beat, hit-stop, a short push-in, sound design
+- looks like a screen recording: staged capture, a camera made for 9:16, colour grade, no menus, no cursor
+- should feel like a film: shot size, low angle, tracking shot, foreground, one light source, motion with a start and an end
+- people do not watch to the end: payoff held until late, then a cut at once, a loop whose last frame meets the first
+- text gets covered: safe zone; watched without sound: on-screen text that carries the story
+- "epic", "viral", "effective": nothing the recipient can do. Say which moment, what is at stake, how it ends.
+
+First see what the user holds, because the job differs. Pick the line that applies:
+- A game that runs (their project, a web game, an engine): the footage is played for the camera, not found. The recipient stages the moment in the real game with scripted input, hides the interface, frames it for 9:16 and records it frame by frame at a fixed time step so nothing stutters. Real game, real rules: what is shown can happen in play.
+- Footage already recorded: find the strongest seconds first, by watching it all, then reframe so the subject stays in the picture; no stretching, no blurred bars unless nothing else works.
+- A shot from an AI video generator: the result is the shot itself, written for that generator and not a task for an assistant: one shot, one subject, one action with a beginning and an end, one camera move, lens and distance, light, the look of the game, the sound, length and 9:16.
+- An idea, a script or a shot list: seconds, what is seen, what is heard, what is written on screen, shot by shot, in a form that can be filmed in the game.
+- Still shots for a store or a post: one readable moment of play per picture, no two pictures saying the same thing.
+- A question or a repair ("nobody watches past the start", "the sound is late"): that one thing only.
+
+What the trade looks at. Use it to make vague words of the draft exact:
+- One clip, one idea, tellable in a sentence. The first second shows the game being played: no logo, title card, fade-in or slow walk.
+- It works with the sound off and gets better with the sound on.
+- 1080x1920. Text and the subject's face stay in the middle: clear of roughly the top 15%, the bottom 35% and the right 18%, where the apps put their own buttons.
+- Length only if the user gave one. Otherwise as short as the idea allows, and the recipient decides.
+- Done means watched as a finished file on a phone-sized picture: the first frame alone, then all of it without sound.
+Never supply player numbers, reviews, awards, release dates, a game's name or a song the user did not name; music is made for the clip or free to use. Never promise views.
+""", ideas: """
+Think as the person whose clips get sent to a friend with "look at this".
+- The best idea is one situation with a question in it that the viewer has to see answered: will it hold, how high can it go, what is behind him, how does he get out of this. It comes from a rule or a joke the game already has. If the draft does not say what the game is about, your idea is the way of telling (the carrier, the turn at the end), never an event you assume the game contains.
+- Look for: a thing that goes wrong and then turns out better; a plan the viewer sees and the enemy does not; one act repeated, each time bigger, until it breaks; the same second from the other side; an ending that changes what the first frame meant, so the clip is watched again.
+- It has to be playable and filmable in this game as it is, in one take or a few.
+- Too obvious to offer as an idea: "wait for the end", fake reactions, arrows and red circles, zooms on every hit, a montage of kills, a countdown, asking for likes. Only with something that makes them new.
+"""),
         Category(id: "development", name: "Development", key: "B", guide: """
 The user builds software: web, mobile, backend, tools, infrastructure. Write as a senior engineer handing work to another one.
 
@@ -155,6 +192,8 @@ From the draft's words to the term:
 - old data shows: stale data, a cache that is not invalidated or refetched
 - others can see what they should not: authorization, checked on the server
 - messy code: duplication, coupling, unclear naming, dead code
+- looks cheap, like a template, "make it beautiful": visual hierarchy, a type scale with real contrast, spacing rhythm, one accent colour, content that is specific to this product instead of three equal cards
+- feels dead or jumpy: transitions with easing, hover, focus and pressed states, optimistic update, skeleton in the shape of what is coming
 
 What the trade looks at, by kind of work. Pick the line that applies and use it to make vague words of the draft exact:
 - A bug: actual behaviour and expected behaviour. Reproduce it, fix the root cause and not the symptom, keep the change small. One compact paragraph is usually enough. How the interface should react is the recipient's call unless the draft says so.
@@ -232,6 +271,60 @@ How to use it
 - For a whole game this group comes on top of the length given above, up to 60 words, one short line per technique. It pays for itself elsewhere: the order of work, the free choice of tools, playing it through and saying what could not be tried fit into two short sentences at the end, and with ideas asked for, two extra ideas are enough.
 """
 
+/// The clip maker's toolbox. Sent with Reels only when the user asked for more than a correction.
+/// The Windows version reads it by name.
+let reelsCraft = """
+A clip is made of seconds. "Dynamic and cinematic" is a wish; "0.0 s: the wheel already hangs over the edge, camera at bumper height" is an instruction. This is the toolbox:
+- Openings: mid-action; the disaster first, then how it came to that; the impossible thing already half done; a number about to run out; a plain sentence on screen that the picture contradicts.
+- Shapes for a clip: one unbroken take of the whole game loop; fail, fail, then the one that works; each time bigger until it breaks; before and after of the same shot in development; a rule shown once, then broken; the hunter's view, then the hunted's.
+- Capture: the camera comes closer than in play, since a phone shows a third of the width; the subject takes up a third of the height or more; the danger is in the same picture, above or below it, because the frame is tall; low angle for weight, top view for a plan, a chase camera that lags for speed; scripted input for the exact near miss; several takes, the best one kept; two seconds of spare play before and after each shot.
+- Light and look: subject brighter than the background, one accent colour, the cleanest corner of the game; the grade the same in every shot. Phones are dim and videos are compressed: no fine noise, no black on black.
+- Cutting: on the action, so the movement carries over the cut; the eye finds the next subject where it left the last one; shots long enough to read, then shorter towards the peak; one held breath before it; one slow motion in the whole clip at most, at the moment that decides; speed ramp into it, hard cut out.
+- Weight: hit-stop of a few frames, a small push-in, camera shake that dies fast, dust and debris that stay in frame.
+- Sound: the game's own sounds first, close and dry: engine, steps, breath, impact; hits on the beat; music that drops out just before the peak; low thump and sharp crack together; a riser only once; short fades at every cut, no clicks.
+- Words on screen: one line at a time, about six words, big, in one typeface, up long enough to read twice; it says what the picture cannot (the stakes, the rule, the joke), never what is already seen.
+- Endings: the payoff, a beat to feel it, out. Then either a last frame that flows into the first, or the game's name for a second over play that goes on.
+
+How to use it
+- You have not seen the game. What decides the clip is whether its story is the game's own, so first ask: does the draft say what happens in the game?
+- It does not ("a reel from my rally game", "bu oyunumdan video"): never make up the story, the shots, the jokes or the words on screen; a plot written blind pulls the clip away from the one thing this game is about. This outranks the rule about filling the hole yourself. Say how to find it: the recipient plays the game to the end first and names what the player does every second, the rule that makes it tense or funny, and the most extreme thing it can show. From these it writes three clips in a sentence each and builds the one a stranger would send to a friend. Then give the exact shape that story must fill: what the first second has to show, that every beat is the game's own act grown bigger, what is held back until the last third, what the last line or picture turns around. And ask for a carrier.
+- It does: decide the clip in one sentence, who is in what trouble and what the viewer waits for, put it at the head, and write it second by second in four to six lines: time, what is in the frame, what the camera does, what is heard or read. Continuous times, the peak in the last third, every line built from what the draft says. The recipient may beat this plan when play shows something stronger.
+- A carrier is one device that runs through the whole clip and tells even a muted viewer where they are: a plan ticked off while it falls apart, a repair bill that grows, a commentator always one step behind, a map losing its safe places. Those are only examples: it comes from this game's own rule, so where the game is unknown describe what the carrier must do and let the recipient find it. Its last use is the punchline. It beats captions that comment on the picture.
+- Then the few techniques that make those seconds work, each tied to one of them. Four or five are enough; restraint reads as quality.
+- One line for the finished file: 1080x1920, 60 frames a second when the game runs that fast, H.264 with sound, even loudness.
+- One line for the test: look at a sheet of frames taken from the finished file, the first one at phone size; if it does not say within a second what is going on, choose another opening, not another effect.
+- For a generator the picture is yours to decide, and there is no timeline, file format or test: one paragraph per shot, 60 to 110 words, present tense, plain visible things in the order they are seen, one camera move, sound last.
+- For a single repair or question none of this list is needed.
+"""
+
+/// The screen builder's toolbox. Sent with Development only when the user asked for more than a correction.
+/// The Windows version reads it by name.
+let developmentCraft = """
+Only for a draft about something people look at: a page, an app, a screen, a component. For backend, scripts, data, infrastructure, a bug or a refactor leave this out completely.
+"Modern and beautiful" gives the average of everything: a centred headline over a gradient, three equal cards with icons, pills and glass everywhere. A named decision, tied to one thing on this screen and to what the visitor then sees, does not. This is the toolbox:
+- The idea: one visual motif taken from the subject itself, from its material, its tool, its paper, its hour of the day, and carried by layout, type and motion alike. A bakery's price tag, a mechanic's job card, a departure board. It does a job on the page and lives in its structure, lines, type and motion: a woven habit tracker is a chart that behaves like cloth, not a photo of linen with a form on it. No literal textures, wood, paper grain or drawn objects behind the controls.
+- First screen: the thing itself instead of a slogan about it: the menu, the product at work, today's free table, a live example to touch. One main action.
+- Type: one display face with character and one quiet text face, never the default pair; size contrast of four to one or more; tight large headlines, text lines of 45 to 75 characters; tabular figures for prices and times; letters of the user's language must exist in the face.
+- Colour: a ground that is not plain white or near black by habit, one ruling colour, one accent used for actions only, contrast of 4.5 to 1 for text. Shadows and borders tinted by the ground.
+- Layout: a grid that is broken once, on purpose; unequal columns, big things next to small ones, space that groups; sections that differ in shape because their content differs. The phone and the wide screen are each composed: a wide screen uses its width for something worth seeing, not a phone column with emptiness beside it.
+- Pictures: made for this page by code where no photos are given (SVG drawing, pattern, chart, texture), never grey boxes, emoji or a stock look; where a photo is needed, its frame, crop and tone are decided.
+- Motion: one staged entrance, then motion only as an answer: a press that sinks, a list that moves items to their new place (FLIP), a number that rolls, shared-element transition between list and detail; 150 to 300 ms, ease-out; off when the system asks for reduced motion.
+- States: the very first visit, when there is nothing in it yet, already shows what it will become and starts with one tap (two or three ready examples to pick), empty that invites the next step, loading in the shape of the result, error that says what to do, success one can feel; focus visible; everything reachable by keyboard and by thumb.
+- Working screens (dashboards, admin, tools): density over decoration, the one number or row that needs attention found in a second, actions beside the thing they act on, sort, filter and undo before charts.
+- Words on the screen: short, in the subject's own language, a button that says what happens.
+
+How to use it
+- First see the finished first screen on the device it is for, as a person opening it for the first time gets it, and write it in one sentence at the head of the look: what fills it, what the eye meets first, which colours, which motif. Then four to seven decisions from the list that build it, each with its object and its visible result. A better one you know is welcome.
+- Commit. "Choose a fitting style" is the failure this block exists to prevent; engine, framework and libraries stay the recipient's choice.
+- Say in one line what this page must not become, named exactly (for example three equal cards, a gradient headline), only the two or three things this subject would tempt one into.
+- What the draft or an existing design system fixes stays; then the decisions live inside it. "Simple" means fewer things, each better made.
+- Never invent the business: names, prices, reviews, customers and numbers are marked as samples.
+- For one component or one weak thing take two or three decisions, for that thing only.
+"""
+
+/// Which toolbox a category brings along above Fix. Keep one line per entry: the Windows version has the same table.
+let crafts = ["gaming": gameCraft, "reels": reelsCraft, "development": developmentCraft]
+
 /// How far the result goes beyond the draft: the slider. Like a category it travels with the draft, so a warm process fits every setting.
 /// The Windows version reads this list too: keep the shape. The first one, the default, sends nothing.
 struct Strength {
@@ -277,7 +370,7 @@ Whatever the strength
 - For a small change, a few strong sentences are enough; the lengths above are for whole things.
 """
 func strong(_ s: Strength, _ c: Category) -> String {
-    s.guide.isEmpty ? "" : "<strength name=\"\(s.name)\">\n\(s.guide)\(s.id == "invent" ? "\n\nWhat an idea is worth here\n" + c.ideas : "")\(c.id == "gaming" ? "\n\nThe craft\n" + gameCraft : "")\n\n\(strengthRule)\n</strength>\n\n"
+    s.guide.isEmpty ? "" : "<strength name=\"\(s.name)\">\n\(s.guide)\(s.id == "invent" ? "\n\nWhat an idea is worth here\n" + c.ideas : "")\(crafts[c.id].map { "\n\nThe craft\n" + $0 } ?? "")\n\n\(strengthRule)\n</strength>\n\n"
 }
 
 /// What goes in front of the draft. The limits come last because they matter most: without them the guide turns into invented requirements.

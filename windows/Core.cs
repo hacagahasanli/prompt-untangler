@@ -39,6 +39,9 @@ public sealed record Category(string Id, string Name, string Key, string Guide, 
     public static Category Named(string? id) => All.FirstOrDefault(c => c.Id == id) ?? All[0];
     internal static string Part(string name) => Regex.Match(Swift, $"let {name} = \"\"\"\n([\\s\\S]*?)\n\"\"\"") is { Success: true } m ? m.Groups[1].Value : throw new Failure("Rules.swift has changed shape.");
 
+    /// The toolbox this category brings along above Fix, by the table in Rules.swift.
+    public string? Craft => Regex.Match(Swift, $"\"{Id}\": (\\w+Craft)\\b") is { Success: true } m ? Part(m.Groups[1].Value) : null;
+
     /// What goes in front of the draft.
     public string Field(Strength s) => Guide.Length == 0 ? "" : $"<field name=\"{Name}\">\n{Guide}\n\n{(s.Guide.Length == 0 ? Limits : StrongLimits)}\n</field>\n\n";
 }
@@ -49,9 +52,9 @@ public sealed record Strength(string Id, string Name, string Hint, string Guide)
     public static readonly IReadOnlyList<Strength> All = Regex.Matches(Rules.Source(), "Strength\\(id: \"(\\w+)\", name: \"(\\w+)\", hint: \"([^\"]+)\", guide: \"\"\"\n([\\s\\S]*?)\n\"\"\"")
         .Select(m => new Strength(m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value, m.Groups[4].Value.Trim())).ToList();
     public static Strength Named(string? id) => All.FirstOrDefault(s => s.Id == id) ?? All[0];
-    private static readonly string Always = Category.Part("strengthRule"), Craft = Category.Part("gameCraft");
+    private static readonly string Always = Category.Part("strengthRule");
 
-    public string Block(Category c) => Guide.Length == 0 ? "" : $"<strength name=\"{Name}\">\n{Guide}{(Id == "invent" ? "\n\nWhat an idea is worth here\n" + c.Ideas : "")}{(c.Id == "gaming" ? "\n\nThe craft\n" + Craft : "")}\n\n{Always}\n</strength>\n\n";
+    public string Block(Category c) => Guide.Length == 0 ? "" : $"<strength name=\"{Name}\">\n{Guide}{(Id == "invent" ? "\n\nWhat an idea is worth here\n" + c.Ideas : "")}{(c.Craft is { } craft ? "\n\nThe craft\n" + craft : "")}\n\n{Always}\n</strength>\n\n";
 }
 
 /// Keeps secrets out of what is sent, and keeps blocks the model must not touch intact.

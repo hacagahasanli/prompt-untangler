@@ -6,8 +6,14 @@
 
 ### Copy a messy prompt, press a shortcut, paste a clear one.
 
-Prompt Untangler is a tiny app for Mac and Windows that turns your rough notes into a prompt an AI assistant can act on.<br>
-It works with any app you can copy from, and runs on the Claude Code login you already have.
+A tiny app for Mac and Windows that turns rough notes into a prompt an AI assistant can act on.<br>
+It works with any app you can copy from, and runs on the Claude Code login you already have. No API key.
+
+[![Latest release](https://img.shields.io/github/v/release/hacagahasanli/prompt-untangler?label=release&color=d9822b)](https://github.com/hacagahasanli/prompt-untangler/releases/latest)
+[![Build](https://github.com/hacagahasanli/prompt-untangler/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/hacagahasanli/prompt-untangler/actions/workflows/build.yml)
+[![MIT license](https://img.shields.io/github/license/hacagahasanli/prompt-untangler?color=555)](LICENSE)
+
+**[Download for Mac](https://github.com/hacagahasanli/prompt-untangler/releases/latest/download/PromptUntangler-mac.zip)** · **[Download for Windows](https://github.com/hacagahasanli/prompt-untangler/releases/latest/download/PromptUntangler.exe)** · **[Use it inside Claude Code](#claude-code-plugin)** · **[Examples](docs/examples.md)**
 
 <a href="https://hacagahasanli.github.io/prompt-untangler/"><img src="docs/demo.gif" width="100%" alt="A misspelled one-line request for a coffee shop page is copied. Prompt Untangler drops down from the top of the screen, untangles it, and a clear, structured prompt is pasted in its place."></a>
 
@@ -34,7 +40,7 @@ You paste this (shortened, from the run in the video):
 ## What it does
 
 - **Finds the goal behind the draft.** It writes down what a good result looks like, how it should arrive and how to check it. Big ideas get a full prompt; a short question stays a short question.
-- **Speaks your field.** Tell it you work in gaming, development or copywriting, and the prompt uses the words of that trade: "the enemy hits out of nowhere" becomes a missing *telegraph*, "two clicks send two orders" becomes a *double submit*. Drafts about something else are written as usual.
+- **Speaks your field.** Tell it you work in gaming, game videos, development or copywriting, and the prompt uses the words of that trade: "the enemy hits out of nowhere" becomes a missing *telegraph*, "two clicks send two orders" becomes a *double submit*. Drafts about something else are written as usual.
 - **Goes as far as you want.** A slider decides how much it adds: *Fix* only makes your words clear, *Boost* writes your own idea at full power, *Invent* brings ideas of its own.
 - **Stays out of your way.** A thin strip hangs from the top centre of the screen and never takes focus, so you can keep typing underneath.
 - **Always there, as small as you like.** It stays at the top on every Mac Space, Windows desktop and full-screen app. Shrink it and only a tiny ball of thread is left at the top edge: in the menu bar on a Mac, hugging the camera notch if you have one.
@@ -49,16 +55,17 @@ On both systems you need [Claude Code](https://code.claude.com/docs/en/setup), i
 
 ### Mac
 
-For macOS 13 or later, with Apple's Command Line Tools (`xcode-select --install`):
+For macOS 13 or later, on Apple silicon or Intel:
+
+1. Download [PromptUntangler-mac.zip](https://github.com/hacagahasanli/prompt-untangler/releases/latest/download/PromptUntangler-mac.zip), unzip it and move the app to *Applications*.
+2. Open it. It is not notarized by Apple, so macOS blocks it the first time. Go to **System Settings → Privacy & Security**, scroll down and choose **Open Anyway**.
+3. A ball of thread appears at the top of your screen, and a second one among your menu bar icons opens the menu.
+
+Would you rather not trust a download? Build it on your own Mac, with Apple's Command Line Tools (`xcode-select --install`):
 
 ```bash
-git clone https://github.com/hacagahasanli/prompt-untangler.git
-cd prompt-untangler
-./build.sh
-open ~/Applications/PromptUntangler.app
+git clone https://github.com/hacagahasanli/prompt-untangler.git && cd prompt-untangler && ./build.sh && open ~/Applications/PromptUntangler.app
 ```
-
-A ball of thread appears at the top of your screen, and a second one among your menu bar icons opens the menu. The app is compiled on your own Mac and copied to `~/Applications`.
 
 ### Windows
 
@@ -69,6 +76,22 @@ For 64-bit Windows 10 or 11:
 3. Look for the ball of thread next to the clock. It may be behind the **^** arrow; drag it out to keep it in sight.
 
 Rather build it yourself? With the [.NET 10 SDK](https://dotnet.microsoft.com/download), run `dotnet publish windows -c Release -o dist`.
+
+### Claude Code plugin
+
+The same rules without the app, on any system that runs Claude Code, Linux included:
+
+```bash
+claude plugin marketplace add hacagahasanli/prompt-untangler && claude plugin install prompt-untangler@prompt-untangler
+```
+
+Then type `/untangle` and your draft. A category and a strength may come first:
+
+```text
+/untangle gaming boost a zombie game for 2 people on one phone
+```
+
+It shows you the prompt and waits; say "go" to have it carried out. The app is faster and works outside Claude Code too.
 
 ## Use
 
@@ -86,6 +109,7 @@ Rather build it yourself? With the [.NET 10 SDK](https://dotnet.microsoft.com/do
 | --- | --- | --- |
 | Set the one you use most | App icon → *My category* | App icon → *My category* |
 | Gaming, for one prompt | **⌃⌥G** | **Ctrl+Alt+G** |
+| Reels, for one prompt | **⌃⌥R** | **Ctrl+Alt+R** |
 | Development ("build"), for one prompt | **⌃⌥B** | **Ctrl+Alt+B** |
 | Copywriting ("write"), for one prompt | **⌃⌥W** | **Ctrl+Alt+W** |
 
@@ -104,6 +128,10 @@ Click the category in the strip and drag the slider. *Fix* is the default.
 It stays where you leave it, for every category, and a prompt you haven't replaced on the clipboard is written again. You'll also find it in the menu under *Strength*. At any strength, short questions stay short and bug reports get no ideas.
 
 In **Gaming**, *Boost* and *Invent* also direct the picture. "Make it look real" gives an AI nothing to do, so the prompt describes one key frame and names the techniques that build it, each with what you should see: "a *normal map* presses the tyre tracks into the snow", "*planar reflection* turns the lake into a mirror". It covers shapes, surfaces, light, water, effects, camera, animation, impact, sound and interface.
+
+In **Reels**, the category for game videos, they plan the clip second by second: what the first frame shows, what the viewer waits for, where the hit lands and how the end loops into the start. It covers clips staged in your own game, cuts from footage you have, shots for an AI video generator, shot lists and store pictures.
+
+In **Development**, a draft about a page or a screen gets a designer's eye: the finished first screen in one sentence, then the type, colour, layout and motion that build it. Backend work and bugs are left alone.
 
 What *Invent* made of "a small cat pushes everything off the shelves before its owner gets home, the more the better, make it funny" (translated from an Azerbaijani run):
 
@@ -151,21 +179,17 @@ Know someone who types prompts in a hurry? Send them the video, or share it on [
 
 - Drafts are limited to 20,000 characters.
 - The Windows version is new. It is tested automatically on a Windows server, with a stand-in for Claude, and has had little use on everyday PCs. If something is off, please open an issue.
-- Automatic pasting is new too. In a terminal it pastes only into a Claude Code window. On a Mac it needs the Accessibility permission, and macOS may ask again after a rebuild.
+- Automatic pasting is new too. In a terminal it pastes only into a Claude Code window. On a Mac it needs the Accessibility permission, and macOS may ask again after an update.
 - If another app already uses a shortcut, use the app icon instead. On Windows, a category shortcut is left out when your keyboard types a character with it (AltGr); the menu shows which ones are on.
-- **To update on a Mac:** quit Prompt Untangler from its menu, then run `git pull && ./build.sh` and open it again.
+- **To update on a Mac:** quit Prompt Untangler from its menu, then replace the app with the new one, or run `git pull && ./build.sh` if you built it.
 - **To update on Windows:** quit it, then replace the exe with the new one.
-- **To uninstall:** turn off *Open at login*, quit it, and delete `~/Applications/PromptUntangler.app` or the exe. On Windows, also delete `%LOCALAPPDATA%\PromptUntangler`.
+- **To uninstall:** turn off *Open at login*, quit it, and delete the app or the exe. On Windows, also delete `%LOCALAPPDATA%\PromptUntangler`.
 
 ## Make it better
 
-The writing rules, the category guides and the strengths live in one file, [`Sources/Rules.swift`](Sources/Rules.swift), shared by both versions. To see where they fall short, build the Mac app and let a second Claude pick a result apart:
+Got a draft that came out badly? [Show it to me](https://github.com/hacagahasanli/prompt-untangler/issues/new/choose) with the result. Those are the most useful reports.
 
-```bash
-python3 tools/critic.py "your rough prompt"
-```
-
-Got a draft that came out badly? [Open an issue](https://github.com/hacagahasanli/prompt-untangler/issues/new) with the draft and the result. Those are the most useful reports.
+The writing rules, the categories and the strengths live in one file, [`Sources/Rules.swift`](Sources/Rules.swift), shared by both apps and the plugin. Adding a category for your own trade is a good first change: [CONTRIBUTING.md](CONTRIBUTING.md) shows how. What changed in each version is in the [changelog](CHANGELOG.md).
 
 If Prompt Untangler saves you a rewrite, a star helps other people find it.
 

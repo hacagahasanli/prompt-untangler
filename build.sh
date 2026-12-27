@@ -1,6 +1,7 @@
 #!/bin/zsh
 # Builds build/PromptUntangler.app and copies it into ~/Applications (or the folder given as the first argument).
 # Quit the running app first; files are overwritten in place, nothing is deleted.
+# For one app that runs on both kinds of Mac: ARCHS="arm64 x86_64" ./build.sh
 set -e
 cd "${0:A:h}"
 command -v swiftc >/dev/null || { echo "Xcode Command Line Tools are missing. Run: xcode-select --install"; exit 1; }
@@ -11,7 +12,12 @@ if [[ ! -f $app/Contents/Resources/icon.icns || tools/main.swift -nt $app/Conten
   swiftc Sources/Mascot.swift tools/main.swift -o build/icon && build/icon build/icon.iconset
   iconutil -c icns build/icon.iconset -o $app/Contents/Resources/icon.icns
 fi
-swiftc -swift-version 5 -O -target $(uname -m)-apple-macosx13.0 Sources/*.swift -o $app/Contents/MacOS/PromptUntangler
+parts=()
+for arch in ${=ARCHS:-$(uname -m)}; do
+  swiftc -swift-version 5 -O -target $arch-apple-macosx13.0 Sources/*.swift -o build/PromptUntangler-$arch
+  parts+=(build/PromptUntangler-$arch)
+done
+lipo -create $parts -output $app/Contents/MacOS/PromptUntangler
 cat > $app/Contents/Info.plist <<P
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -22,7 +28,7 @@ cat > $app/Contents/Info.plist <<P
 <key>CFBundleExecutable</key><string>PromptUntangler</string>
 <key>CFBundleIconFile</key><string>icon</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>1.4</string>
+<key>CFBundleShortVersionString</key><string>1.5</string>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
 <key>LSUIElement</key><true/>
 </dict></plist>

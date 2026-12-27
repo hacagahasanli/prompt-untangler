@@ -1,0 +1,22 @@
+name: A prompt came out badly
+description: The most useful report there is. Show the draft and what you got.
+labels: [prompt quality]
+body:
+  - type: textarea
+    id: draft
+    attributes: { label: Your draft, description: "Exactly as you copied it, typos included. Remove anything private.", render: text }
+    validations: { required: true }
+  - type: textarea
+    id: result
+    attributes: { label: What came out, render: text }
+    validations: { required: true }
+  - type: textarea
+    id: wrong
+    attributes: { label: What is wrong with it, placeholder: "It lost my deadline. It answered instead of rewriting. The word X means something else." }
+    validations: { required: true }
+  - type: dropdown
+    id: category
+    attributes: { label: Category, options: [General, Gaming, Reels, Development, Copywriting] }
+  - type: dropdown
+    id: strength
+    attributes: { label: Strength, options: [Fix, Boost, Invent] }
