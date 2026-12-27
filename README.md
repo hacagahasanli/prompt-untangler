@@ -15,9 +15,9 @@ It works with any app you can copy from, and runs on the Claude Code login you a
 
 **[Download for Mac](https://github.com/hacagahasanli/prompt-untangler/releases/latest/download/PromptUntangler-mac.zip)** · **[Download for Windows](https://github.com/hacagahasanli/prompt-untangler/releases/latest/download/PromptUntangler.exe)** · **[Use it inside Claude Code](#claude-code-plugin)** · **[Examples](docs/examples.md)**
 
-<a href="https://hacagahasanli.github.io/prompt-untangler/"><img src="docs/demo.gif" width="100%" alt="A misspelled one-line request for a coffee shop page is copied. Prompt Untangler drops down from the top of the screen, untangles it, and a clear, structured prompt is pasted in its place."></a>
+<a href="https://hacagahasanli.github.io/prompt-untangler/"><img src="docs/demo.gif" width="100%" alt="A misspelled one-line request for a funny game video is copied. In the strip at the top of the screen, Reels and Boost are picked. The prompt is untangled and pasted, and the clip Claude made from it plays beside it."></a>
 
-<sub>The Prompt Untangler window is a real run at real speed; the text box around it is an illustration. Click for the full-quality video.</sub>
+<sub>The strip is a real run at real speed, and the clip is what Claude made from exactly that prompt, with the game to hand. The text box is an illustration, and making the clip took Claude about 12 minutes. Click for the full-quality video.</sub>
 
 **English** · [Azərbaycanca](README.az.md)
 
@@ -29,13 +29,17 @@ You copy this:
 
 > make me landing pgae for my coffe shop, menu n table booking, shud look sick not like a template, fast on phone
 
-You paste this (shortened, from the run in the video):
+You paste this (*Development*, *Boost*, shortened; [the full run](docs/examples.md#development-boost)):
 
-> Build a landing page for my coffee shop that looks striking and unmistakably its own, not like a template. Within the first few seconds on a phone, a visitor should feel what the place is like, and from there reach the menu or book a table without hunting for either.
+> Build a landing page for my coffee shop where someone standing on the street with a phone can read the menu and book a table in under a minute.
 >
-> **Table booking:** A short form: date, time, party size, name and contact. Show a clear confirmation after sending and say exactly what to fix when something is wrong. […]
+> The look: the page is the shop's order slip. On a phone, the first screen is a pale oat-coloured slip with the shop name in huge condensed letters running edge to edge, today's opening hours under it, the first menu lines already visible, and one cobalt "Book a table" button within thumb reach. […]
 >
-> Go through the page at phone size as a customer would, including a full booking, fix what feels weak, then tell me how to open it and what you couldn't test.
+> It must not become a full-screen latte photo with a centred slogan, three equal cards, or fake paper texture. […]
+>
+> Choose the stack, tell me how to open it, and go through a full booking at phone size before handing it over. Say plainly where bookings go and what still needs connecting.
+
+[More examples](docs/examples.md): a trip, an apology email, a game, and a game clip with the video that came out of it.
 
 ## What it does
 
@@ -159,7 +163,9 @@ echo "make me a todo app but nice" | ~/Applications/PromptUntangler.app/Contents
 
 ## Videos
 
-**[▶ Watch the demo (13 seconds)](https://hacagahasanli.github.io/prompt-untangler/)** · [Download it](https://github.com/hacagahasanli/prompt-untangler/raw/main/docs/demo.mp4)
+**[▶ Watch the demo (31 seconds)](https://hacagahasanli.github.io/prompt-untangler/)** · [Download it](https://github.com/hacagahasanli/prompt-untangler/raw/main/docs/demo.mp4)
+
+**[▶ The game clip from the demo, with sound (16 seconds)](https://hacagahasanli.github.io/prompt-untangler/reel.mp4)** · [The prompt behind it](docs/examples.md#reels-boost)
 
 <!-- VIDEOS: add new ones here, one line each:
 **[▶ Title (length)](https://youtu.be/...)**
