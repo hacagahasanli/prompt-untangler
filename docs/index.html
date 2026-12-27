@@ -17,9 +17,16 @@
   p { margin: 0 }
   video { width: min(960px, 100%); border-radius: 14px; box-shadow: 0 12px 40px #0003 }
   a { display: inline-block; padding: 12px 22px; border-radius: 10px; background: #1c1b1e; color: #ffc46e; font-weight: 600; text-decoration: none }
+  nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px }
+  a.plain { background: none; color: #1c1b1e; text-decoration: underline; text-underline-offset: 4px }
   a:focus-visible { outline: 3px solid #b4541f; outline-offset: 3px }
 </style>
 <h1>Copy a messy prompt, press a shortcut, paste a clear one.</h1>
-<video src="demo.mp4" poster="preview.png" controls autoplay muted loop playsinline aria-label="A misspelled one-line request is copied, Prompt Untangler untangles it, and a clear, structured prompt is pasted in its place. The video has no sound."></video>
-<p><a href="https://github.com/hacagahasanli/prompt-untangler">Get Prompt Untangler on GitHub</a></p>
+<video src="demo.mp4" poster="preview.png" controls autoplay muted loop playsinline aria-label="A misspelled one-line request for a funny game video is copied. In the strip at the top, Reels and Boost are picked, the prompt is untangled and pasted, and the clip Claude made from it plays beside it. The video has no sound."></video>
+<p>It works with any app you can copy from, and runs on the Claude Code login you already have. Free and open source.</p>
+<nav>
+  <a href="https://github.com/hacagahasanli/prompt-untangler/releases/latest/download/PromptUntangler-mac.zip">Download for Mac</a>
+  <a href="https://github.com/hacagahasanli/prompt-untangler/releases/latest/download/PromptUntangler.exe">Download for Windows</a>
+  <a class="plain" href="https://github.com/hacagahasanli/prompt-untangler#install">How to install, and the code</a>
+</nav>
 </html>
