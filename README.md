@@ -6,14 +6,14 @@
 
 ### Copy a messy prompt, press a shortcut, paste a clear one.
 
-A tiny app for Mac and Windows that turns rough notes into a prompt an AI assistant can act on.<br>
-It works with any app you can copy from, and runs on the Claude Code login you already have. No API key.
+A free, open-source prompt improver for Mac and Windows, and a plugin for Claude Code.<br>
+Use it with Claude, ChatGPT, Cursor or any app you can copy from. It runs on your Claude Code login, with no API key.
 
 [![Latest release](https://img.shields.io/github/v/release/hacagahasanli/prompt-untangler?label=release&color=d9822b)](https://github.com/hacagahasanli/prompt-untangler/releases/latest)
 [![Build](https://github.com/hacagahasanli/prompt-untangler/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/hacagahasanli/prompt-untangler/actions/workflows/build.yml)
 [![MIT license](https://img.shields.io/github/license/hacagahasanli/prompt-untangler?color=555)](LICENSE)
 
-**[Download for Mac](https://github.com/hacagahasanli/prompt-untangler/releases/latest/download/PromptUntangler-mac.zip)** · **[Download for Windows](https://github.com/hacagahasanli/prompt-untangler/releases/latest/download/PromptUntangler.exe)** · **[Use it inside Claude Code](#claude-code-plugin)** · **[Examples](docs/examples.md)**
+**[Download for Mac](https://github.com/hacagahasanli/prompt-untangler/releases/latest/download/PromptUntangler-mac.zip)** · **[Download for Windows](https://github.com/hacagahasanli/prompt-untangler/releases/latest/download/PromptUntangler.exe)** · **[Claude Code plugin](#claude-code-plugin)** · **[Examples](docs/examples.md)**
 
 <a href="https://hacagahasanli.github.io/prompt-untangler/"><img src="docs/demo.gif" width="100%" alt="A misspelled one-line request for a funny game video is copied. In the strip at the top of the screen, Reels and Boost are picked. The prompt is untangled and pasted, and the clip Claude made from it plays beside it."></a>
 
@@ -22,6 +22,20 @@ It works with any app you can copy from, and runs on the Claude Code login you a
 **English** · [Azərbaycanca](README.az.md)
 
 </div>
+
+## Try it in a minute
+
+Already in Claude Code? Two commands, on Mac, Windows or Linux:
+
+```bash
+claude plugin marketplace add hacagahasanli/prompt-untangler
+```
+
+```bash
+claude plugin install prompt-untangler@prompt-untangler
+```
+
+Then type `/untangle` and your messy draft. If you like what comes back, [get the app](#install): it is faster and works outside Claude Code too.
 
 ## Before and after
 
@@ -41,17 +55,29 @@ You paste this (*Development*, *Boost*, shortened; [the full run](docs/examples.
 
 [More examples](docs/examples.md): a trip, an apology email, a game, and a game clip with the video that came out of it.
 
-## What it does
+## Why it is different
 
-- **Finds the goal behind the draft.** It writes down what a good result looks like, how it should arrive and how to check it. Big ideas get a full prompt; a short question stays a short question.
-- **Speaks your field.** Tell it you work in gaming, game videos, development or copywriting, and the prompt uses the words of that trade: "the enemy hits out of nowhere" becomes a missing *telegraph*, "two clicks send two orders" becomes a *double submit*. Drafts about something else are written as usual.
-- **Goes as far as you want.** A slider decides how much it adds: *Fix* only makes your words clear, *Boost* writes your own idea at full power, *Invent* brings ideas of its own.
-- **Stays out of your way.** A thin strip hangs from the top centre of the screen and never takes focus, so you can keep typing underneath.
-- **Always there, as small as you like.** It stays at the top on every Mac Space, Windows desktop and full-screen app. Shrink it and only a tiny ball of thread is left at the top edge: in the menu bar on a Mac, hugging the camera notch if you have one.
-- **Shows its work.** A small ball of thread untangles as your prompt takes shape. Click the text to read all of it, or press stop at any time; your original stays on the clipboard.
-- **Writes in your language, or in English.** Write the draft in whatever language you think in, and choose the output in the menu.
-- **Keeps the exact bits exact.** Code blocks and pasted blocks go back untouched. If a link or an @mention gets lost, it tries once more, then leaves your text alone.
-- **Can paste for you.** Optional and off by default. It skips pasting if you typed or clicked in the meantime.
+- **It works everywhere, not in one chat box.** Copy, shortcut, paste. A thin strip at the top of the screen shows the prompt taking shape and never takes focus from what you are typing in.
+- **It speaks your trade.** In *Gaming*, "the enemy hits out of nowhere" becomes a missing *telegraph*. In *Development*, "two clicks send two orders" becomes a *double submit*. There are categories for game videos (*Reels*) and *Copywriting* too.
+- **You decide how far it goes.** *Fix* only makes your words clear. *Boost* writes your own idea at full power. *Invent* brings ideas of its own.
+- **It knows when to stay small.** A big idea gets a full prompt; a short question stays a short question.
+- **Any language in.** Write the draft in the language you think in, and get the prompt in that language or in English.
+- **Your exact bits stay exact.** Code blocks go back untouched, and passwords and keys it recognises are hidden before anything is sent.
+
+All shortcuts, categories and settings are in the [guide](docs/guide.md).
+
+## Does it really help?
+
+Sometimes a lot, and not always. While writing the rules I gave Claude the raw draft and the untangled prompt for the same job, let it build both, and had a second Claude pick the better result without knowing which was which:
+
+| The job | Untangled prompt preferred |
+| --- | --- |
+| Two web pages (a barber, a habit app) | 4 of 4 |
+| A clip from a rally game | 2 of 2 |
+| A clip from a zombie game | 2 of 2 |
+| A funny clip from a cat game, five versions of the rules | **0 of 10** |
+
+These are small tests: one result per prompt, shown to the judge in both orders, with Claude as the judge and no real audience. Some rules changed slightly afterwards. For the cat clip, the raw draft simply left Claude to find a better joke. The [examples page](docs/examples.md) has unedited runs, so you can judge for yourself.
 
 ## Install
 
@@ -83,19 +109,13 @@ Rather build it yourself? With the [.NET 10 SDK](https://dotnet.microsoft.com/do
 
 ### Claude Code plugin
 
-The same rules without the app, on any system that runs Claude Code, Linux included:
-
-```bash
-claude plugin marketplace add hacagahasanli/prompt-untangler && claude plugin install prompt-untangler@prompt-untangler
-```
-
-Then type `/untangle` and your draft. A category and a strength may come first:
+The two commands are [above](#try-it-in-a-minute). A category and a strength may come before the draft:
 
 ```text
 /untangle gaming boost a zombie game for 2 people on one phone
 ```
 
-It shows you the prompt and waits; say "go" to have it carried out. The app is faster and works outside Claude Code too.
+It shows you the prompt and waits; say "go" to have it carried out.
 
 ## Use
 
@@ -105,73 +125,17 @@ It shows you the prompt and waits; say "go" to have it carried out. The app is f
 | 2. Call Prompt Untangler | **⌃⌥D** (Control + Option + D) | **Ctrl+Alt+D** |
 | 3. When the thread smiles, paste | **⌘V** | **Ctrl+V** |
 
-### Pick your category
+## Questions
 
-*General* suits any topic. To change it:
+**Can't I just ask Claude to improve my prompt?** Yes. This saves you the detour: no second chat, no copying back and forth, and the same careful rules every time.
 
-| | Mac | Windows |
-| --- | --- | --- |
-| Set the one you use most | App icon → *My category* | App icon → *My category* |
-| Gaming, for one prompt | **⌃⌥G** | **Ctrl+Alt+G** |
-| Reels, for one prompt | **⌃⌥R** | **Ctrl+Alt+R** |
-| Development ("build"), for one prompt | **⌃⌥B** | **Ctrl+Alt+B** |
-| Copywriting ("write"), for one prompt | **⌃⌥W** | **Ctrl+Alt+W** |
+**Does it work with ChatGPT, Gemini or Cursor?** Yes. The result is plain text that you paste wherever you like. Claude writes it, so you do need Claude Code.
 
-You can also click the category in the strip and pick another. That one stays, and a prompt you haven't replaced on the clipboard is written again for it. If a prompt came out in the wrong category, pressing another category's shortcut rewrites it too.
+**What does it cost?** The app is free. Each prompt counts towards your own Claude usage.
 
-### Set the strength
+**How long does it take?** The runs on the [examples page](docs/examples.md) show their times. Long drafts and busy hours take longer.
 
-Click the category in the strip and drag the slider. *Fix* is the default.
-
-| | What you get |
-| --- | --- |
-| **Fix** | Your words, made clear. It adds nothing you didn't ask for. |
-| **Boost** | Your own idea, written at full power: vague words become exact pictures, and gaps in the idea get filled. |
-| **Invent** | All of that, plus one central idea and a few smaller ones of its own. The smaller ones sit in a separate list, so you can strike any of them. |
-
-It stays where you leave it, for every category, and a prompt you haven't replaced on the clipboard is written again. You'll also find it in the menu under *Strength*. At any strength, short questions stay short and bug reports get no ideas.
-
-In **Gaming**, *Boost* and *Invent* also direct the picture. "Make it look real" gives an AI nothing to do, so the prompt describes one key frame and names the techniques that build it, each with what you should see: "a *normal map* presses the tyre tracks into the snow", "*planar reflection* turns the lake into a mirror". It covers shapes, surfaces, light, water, effects, camera, animation, impact, sound and interface.
-
-**Reels** is for game videos. A plot written by someone who has never seen your game makes a dull clip, so the prompt has Claude play it first, find what is tense or funny in its own rules, and build the clip on that: what the first frame shows, what is held back, how it ends. It also covers cuts from footage you have, shots for an AI video generator, shot lists and store pictures.
-
-In **Development**, a draft about a page or a screen gets a designer's eye: the finished first screen in one sentence, then the type, colour, layout and motion that build it. Backend work and bugs are left alone.
-
-What *Invent* made of "a small cat pushes everything off the shelves before its owner gets home, the more the better, make it funny" (translated from an Azerbaijani run):
-
-> The cat is small and can't reach the top shelves, so it climbs on what it has already knocked down to push off what is higher up. The more the house falls apart, the higher the cat gets.
-
-### Everything else
-
-| To | Do this |
-| --- | --- |
-| Stop | Press the shortcut again, or the ■ button |
-| Read the whole prompt | Click the text or ⌄ |
-| Make it small, or bring it back | Press –, or click the small ball. It remembers the size |
-| Start again after stopping | Press ↻ |
-| Get your original text back | App icon → *Copy my original text* |
-| Show it only while it works | App icon → turn off *Always keep at the top* |
-| Change the output language, turn on pasting, open at login | App icon |
-
-The app icon is in the menu bar on a Mac and next to the clock on Windows.
-
-On a Mac it also works from a terminal:
-
-```bash
-echo "make me a todo app but nice" | ~/Applications/PromptUntangler.app/Contents/MacOS/PromptUntangler --fix --category development --strength boost
-```
-
-## Videos
-
-**[▶ Watch the demo (31 seconds)](https://hacagahasanli.github.io/prompt-untangler/)** · [Download it](https://github.com/hacagahasanli/prompt-untangler/raw/main/docs/demo.mp4)
-
-**[▶ The game clip from the demo, with sound (16 seconds)](https://hacagahasanli.github.io/prompt-untangler/reel.mp4)** · [The prompt behind it](docs/examples.md#reels-boost)
-
-<!-- VIDEOS: add new ones here, one line each:
-**[▶ Title (length)](https://youtu.be/...)**
--->
-
-Know someone who types prompts in a hurry? Send them the video, or share it on [X](https://twitter.com/intent/tweet?text=Copy%20a%20messy%20prompt%2C%20press%20a%20shortcut%2C%20paste%20a%20clear%20one.&url=https%3A%2F%2Fhacagahasanli.github.io%2Fprompt-untangler%2F) or [LinkedIn](https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fhacagahasanli.github.io%2Fprompt-untangler%2F).
+**Why does my computer warn me?** The downloads are not signed with a paid Apple or Microsoft certificate. The code is all here, and you can [build it yourself](#install).
 
 ## Privacy
 
@@ -181,23 +145,13 @@ Know someone who types prompts in a hurry? Send them the video, or share it on [
 - Text that a password manager marks as concealed is not read.
 - Claude runs with no tools, so it can't open files or run commands.
 
-## Good to know
-
-- Drafts are limited to 20,000 characters.
-- The Windows version is new. It is tested automatically on a Windows server, with a stand-in for Claude, and has had little use on everyday PCs. If something is off, please open an issue.
-- Automatic pasting is new too. In a terminal it pastes only into a Claude Code window. On a Mac it needs the Accessibility permission, and macOS may ask again after an update.
-- If another app already uses a shortcut, use the app icon instead. On Windows, a category shortcut is left out when your keyboard types a character with it (AltGr); the menu shows which ones are on.
-- **To update on a Mac:** quit Prompt Untangler from its menu, then replace the app with the new one, or run `git pull && ./build.sh` if you built it.
-- **To update on Windows:** quit it, then replace the exe with the new one.
-- **To uninstall:** turn off *Open at login*, quit it, and delete the app or the exe. On Windows, also delete `%LOCALAPPDATA%\PromptUntangler`.
-
 ## Make it better
 
-Got a draft that came out badly? [Show it to me](https://github.com/hacagahasanli/prompt-untangler/issues/new/choose) with the result. Those are the most useful reports.
+- Got a draft that came out badly? [Show it to me](https://github.com/hacagahasanli/prompt-untangler/issues/new/choose) with the result. Those are the most useful reports.
+- Is your trade missing? The rules live in one file, [`Sources/Rules.swift`](Sources/Rules.swift), shared by both apps and the plugin. [CONTRIBUTING.md](CONTRIBUTING.md) shows how to add a category.
+- The Windows version has had little use on everyday PCs, so a short "it works" or "it doesn't" helps.
 
-The writing rules, the categories and the strengths live in one file, [`Sources/Rules.swift`](Sources/Rules.swift), shared by both apps and the plugin. Adding a category for your own trade is a good first change: [CONTRIBUTING.md](CONTRIBUTING.md) shows how. What changed in each version is in the [changelog](CHANGELOG.md).
-
-If Prompt Untangler saves you a rewrite, a star helps other people find it.
+If it saves you a rewrite, **a star helps other people find it**. What changed in each version is in the [changelog](CHANGELOG.md).
 
 ## License
 
