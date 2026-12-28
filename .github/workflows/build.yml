@@ -36,7 +36,7 @@ jobs:
           path: dist/PromptUntangler.exe
 
   mac:
-    runs-on: macos-latest
+    runs-on: macos-15-intel # Apple silicon runners were out of capacity for hours; this builds for both
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
