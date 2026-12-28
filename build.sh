@@ -28,7 +28,7 @@ cat > $app/Contents/Info.plist <<P
 <key>CFBundleExecutable</key><string>PromptUntangler</string>
 <key>CFBundleIconFile</key><string>icon</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>1.5</string>
+<key>CFBundleShortVersionString</key><string>1.5.1</string>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
 <key>LSUIElement</key><true/>
 </dict></plist>

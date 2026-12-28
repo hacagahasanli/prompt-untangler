@@ -1,6 +1,6 @@
 {
   "name": "prompt-untangler",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "description": "Turns a rough draft into a clear, complete prompt: /untangle your messy prompt. Knows the language of gaming, game reels, development and copywriting.",
   "author": { "name": "Hajiaga Hasanli", "url": "https://github.com/hacagahasanli" },
   "homepage": "https://hacagahasanli.github.io/prompt-untangler/",
