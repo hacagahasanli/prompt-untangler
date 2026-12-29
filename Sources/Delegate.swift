@@ -192,7 +192,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Flush with the menu bar, centred. No larger than it has to be, because it can stay there for hours.
     private var stripFrame: NSRect {
         var size = model.open ? NSSize(width: 660, height: 440) : NSSize(width: 570, height: 96)
-        if model.picking { size.height += Card.sliderRow }
+        if model.picking { size.width = 660; size.height += Card.sliderRow }
         let top = min(screen.visibleFrame.maxY, screen.frame.maxY - screen.safeAreaInsets.top)
         return .init(x: screen.frame.midX - size.width / 2, y: top - size.height, width: size.width, height: size.height)
     }

@@ -87,7 +87,8 @@ struct Card: View {
     static let raw = Color(red: 1.0, green: 0.47, blue: 0.36)
     static let clean = Color(red: 0.42, green: 0.93, blue: 0.72)
 
-    private var width: CGFloat { m.open ? 600 : 510 }
+    /// Six categories need the width of the open strip.
+    private var width: CGFloat { m.open || m.picking ? 600 : 510 }
     static let sliderRow: CGFloat = 46
     /// Where the finger is, 0...1, while the slider is held.
     @State private var held: CGFloat?

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6
+
+- **Autopilot**, a new category (⌃⌥A, Ctrl+Alt+A): hand your game over. The prompt tells the AI which decisions are now its own, what must be true when the game is right, and to keep playing and fixing until it is. Publishing, spending and permanent deletion stay with you.
+- **Reels** asks for clips that feel less like a machine made them: uneven timing, weight and hesitation, one believable light, recorded sounds, and captions that read like a message to a friend.
+
 ## 1.5
 
 - **Reels**, a new category (⌃⌥R, Ctrl+Alt+R): short vertical videos from your game, clips from footage you already have, shots for an AI video generator, shot lists and store pictures. The story comes from your game, not from a template: Claude plays it first.

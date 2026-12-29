@@ -45,10 +45,10 @@ Sonra `/untangle gaming boost qaralaman` yaz. Promptu göstərir və gözləyir.
 
 ## Kateqoriya
 
-Hansı sahədə işlədiyini seç, prompt həmin sahənin dilində yazılsın: *General* (hər mövzu), *Gaming*, *Reels* (oyundan qısa video), *Development*, *Copywriting*. Qaralama başqa mövzudadırsa, həmişəki kimi yazılır.
+Hansı sahədə işlədiyini seç, prompt həmin sahənin dilində yazılsın: *General* (hər mövzu), *Gaming*, *Autopilot* (oyunu tam AI-yə həvalə et), *Reels* (oyundan qısa video), *Development*, *Copywriting*. Qaralama başqa mövzudadırsa, həmişəki kimi yazılır.
 
 - **Daimi seçim:** ikon → *My category*. ⌃⌥D həmişə onu işlədir.
-- **Yalnız bir prompt üçün:** ⌃⌥G (Gaming), ⌃⌥R (Reels), ⌃⌥B (Development), ⌃⌥W (Copywriting). Windows-da Ctrl+Alt+G, R, B, W.
+- **Yalnız bir prompt üçün:** ⌃⌥G (Gaming), ⌃⌥A (Autopilot), ⌃⌥R (Reels), ⌃⌥B (Development), ⌃⌥W (Copywriting). Windows-da Ctrl+Alt+G, A, R, B, W.
 - **Zolaqda:** kateqoriyanın adına bas, başqasını seç. Seçim qalır, əldəki prompt da həmin sahə üçün yenidən yazılır.
 
 ## Güc
@@ -60,6 +60,8 @@ Zolaqda kateqoriyanın adına bas və slider-i sürüşdür. Standart seçim *Fi
 - **Invent:** bunların üstünə bir əsas ideya və bir neçə kiçik ideya əlavə edir. Kiçik ideyalar ayrıca siyahıdadır, bəyənmədiyini silirsən.
 
 **Gaming**-də *Boost* və *Invent* görüntünü də qurur. "Real görünsün" AI-a heç nə demir, ona görə prompt bir əsas kadr təsvir edir və onu quran texnikaları nəticəsi ilə birlikdə yazır: "*normal map* təkər izini qara bassın", "*planar reflection* gölü güzgüyə çevirsin". Forma, səth, işıq, su, effekt, kamera, animasiya, zərbə, səs və interfeys daxildir.
+
+**Autopilot** oyunu AI-yə həvalə edir: prompt ona qərar vermək haqqını, oyunda görünən meyarı və "oyna, ən zəif yeri düzəlt, yenidən oyna" dövrəsini verir. Yayımlamaq, pul xərcləmək və bərpası olmayan silmə səndə qalır. İş daha uzun çəkir və Claude limitindən daha çox gedir.
 
 **Reels** oyundan Reels, Shorts və TikTok videosu üçündür. Hekayəni uydurmur, Claude-a onu oyunun özündən tapdırır: ilk kadr, nəyin gözlənildiyi, zərbənin yeri, sonluq. Əlindəki yazıdan klip kəsmək, AI video üçün kadr, ssenari və mağaza şəkilləri üçün də işləyir.
 

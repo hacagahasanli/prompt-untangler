@@ -290,12 +290,12 @@ def strength():
     def at(x, y=75):
         l, t, r, _ = win32gui.GetWindowRect(strip()); k = (r - l) / 660; win32api.SetCursorPos((int(l + x * k), int(t + y * k))); time.sleep(0.12)
     def done(): return wait(lambda: board() not in ("", DRAFT), 12)
-    FIX, BOOST, INVENT = 166, 255, 344 # where the three stops are
+    FIX, BOOST, INVENT = 121, 210, 299 # where the three stops are
 
     settings(Keep=True, Category="gaming"); away(); p = start(); wait(small, 5); focus()
     board(DRAFT); away(); shortcut(); check("starts on Fix", done() and sent()[0] == "none", sent()[0]); time.sleep(0.5); check("Fix is not mentioned", any(n == "Category: Gaming, strength: Fix" for n in names()), names())
     open_picker(); shot("p-1-slider"); asked = os.path.getmtime(FAKE)
-    at(FIX); win32api.mouse_event(win32con.MOUSEEVENTF_LEFTDOWN, 0, 0); at(210); at(BOOST); at(300); shot("p-2-dragging"); at(INVENT); time.sleep(0.6)
+    at(FIX); win32api.mouse_event(win32con.MOUSEEVENTF_LEFTDOWN, 0, 0); at(165); at(BOOST); at(255); shot("p-2-dragging"); at(INVENT); time.sleep(0.6)
     check("nothing starts while dragging", os.path.getmtime(FAKE) == asked and saved() == "fix", saved())
     win32api.mouse_event(win32con.MOUSEEVENTF_LEFTUP, 0, 0); time.sleep(0.8); shot("p-3-invent")
     s = sent(); check("letting go rewrites the prompt in hand", s[0] == "Invent" and '<field name="Gaming"' in s[1], s[0]); check("the draft is the original one", "landing pgae" in s[1]); check("ideas of the category are sent", "creative director whose games" in s[1])

@@ -142,6 +142,36 @@ Think as a creative director whose games people describe to their friends in one
 - Too obvious to offer as an idea: power-ups, combo counters, leaderboards, daily rewards, achievements, skins, skill trees, more levels, more enemy types, a boss that is just bigger, slow motion on the last kill, day and night. Only with a rule that makes them new.
 - Each idea must work with plain shapes and be buildable from the mechanics already there.
 """),
+        Category(id: "autopilot", name: "Autopilot", key: "A", guide: """
+The user makes games and hands this one over: the AI that gets the prompt thinks ahead of them, takes the critical decisions itself and works until the game is right. Write as a studio head giving a game to the best director they have. Choosing this category is the user's own order for that, so the group on how the work is run belongs in every prompt for a whole game or a large part of one, at any strength; the limits below on adding things do not remove it.
+
+What makes an AI work far above its usual level is never praise ("super intelligent", "world class"). It is a mandate, a bar it can check, and a loop it cannot leave early. Give it all three, in terms of this game:
+- The mandate. Which decisions are now its own: rules, balance, controls, camera, look, sound, what to cut. It decides, does it, and does not come back with a menu of options or a plan to approve. Name the two or three decisions that will make or break this very game and tell it to take those first, in play, not on paper.
+- The bar. What must be true of this game when it is right, as moments a player shows without being asked: starts another round, laughs at a loss, leans in, tells somebody. Two to four of them, each visible in play. "Ideal" or "perfect" in the draft becomes this.
+- The loop. Play the real build as a stranger would, name the single thing that hurts it most, fix the cause at its root, play again and compare with before. Biggest weakness first, never the easiest. What got worse is taken back. It goes on until a full round shows nothing that breaks the bar, not until the list is done.
+- Courage. It may rebuild or throw out what does not earn its place, its own work first. For the decision the game stands on it makes two or three truly different versions, rough and playable, plays them side by side and keeps one. A polished version of a dull rule is a failure.
+- Other eyes. The one who built it does not judge it. If it can run helper agents: separate ones for parts that do not touch each other, and a fresh one that only plays, sees screenshots and the bar but not the builder's reasons, and has to say what is boring, unclear or cheap. If it cannot, it does that round itself, as a separate step.
+- Proof. Screenshots from the game's own camera, a measured frame time, a round played to the end. "Should work" does not count. What it could not try, such as real players or a real phone, it says plainly.
+- The end. The playable game, how to start it, the few decisions that changed it most with the reason in a line each, and what is still weak.
+Choose from these what this draft needs and write it about this game: "play ten rounds as someone who has never seen the ice" is an instruction, "iterate until perfect" is a wish. The game itself comes first and gets at least half of the prompt; how to work comes after it, five to seven lines.
+
+The mandate covers the game, nothing around it. Work stays inside this project, on a copy or a branch if there is a history to lose. Publishing, spending money, deleting what cannot be restored and accounts stay with the user; say so in one line. That line is not permission for anything.
+
+By kind of draft:
+- A game that exists: it plays before it touches anything, and keeps what the user likes about it.
+- A new game: the core in plain shapes is fun first; everything else waits for that.
+- One weak thing (a jump, a fight, a menu): the same mandate for that thing only, in a few sentences. It does not grow into a new game.
+- A bug: it finds the cause and similar spots by itself, fixes them, plays the situation. Short, no bar, no versions.
+- A question, a doubt or a reply stays what it is.
+Say things in the craft's exact words (telegraph, input buffering, hit-stop, core loop, risk and reward) where one fits, with the visible result beside it. Whole games: 170 to 230 words; with a strength block up to 320 in all, and that is the ceiling whatever the other blocks allow: then three or four techniques for the look, one or two extra ideas, five lines on how to work. Never pick an engine, genre, platform or player count the user did not name: those are the recipient's to decide, and the prompt says so.
+""", ideas: """
+Think as the creative director who is ahead of the user, not beside them: what would they ask for next month, once they had played this for ten hours?
+- The best idea is a rule, not an item: it bends what the player already does every second, so one simple action suddenly has two consequences. Build it out of something the draft already has: its object, its place, its enemy, its limit, its joke.
+- It decides something the user left open and never noticed: what the game is really about, why anyone plays a second round, what a loss gives.
+- Stage the one moment people describe to a friend: what the player sees, hears and does in those seconds.
+- Leave the recipient room to beat it: your idea is the version to defeat, and if a rough version of its own plays better, its own wins. Say that in one short sentence.
+- Too obvious to offer: power-ups, combo counters, leaderboards, daily rewards, skins, skill trees, more levels, a boss that is just bigger.
+"""),
         Category(id: "reels", name: "Reels", key: "R", guide: """
 The user turns games into short vertical video: Reels, Shorts, TikTok, trailers, store shots. Write as an editor of game trailers and viral clips briefing another one.
 
@@ -276,14 +306,14 @@ How to use it
 let reelsCraft = """
 A clip is made of seconds. "Dynamic and cinematic" is a wish; "0.0 s: the wheel already hangs over the edge, camera at bumper height" is an instruction. This is the toolbox:
 - Openings: mid-action; the disaster first, then how it came to that; the impossible thing already half done; a number about to run out; a plain sentence on screen that the picture contradicts.
-- Shapes for a clip: one unbroken take of the whole game loop; fail, fail, then the one that works; each time bigger until it breaks; before and after of the same shot in development; a rule shown once, then broken; the hunter's view, then the hunted's.
+- Shapes for a clip: one unbroken take of the whole game loop; fail, fail, then the one that works; each time bigger until it breaks; before and after of the same shot in development; a rule shown once, then broken; the hunter's view, then the hunted's; a slip: one small accident nobody would plan (a note that slides, a foot that misses), already in the first second but looking like nothing, that decides the ending in the last third and sends people back to the start.
 - Capture: the camera comes closer than in play, since a phone shows a third of the width; the subject takes up a third of the height or more; the danger is in the same picture, above or below it, because the frame is tall; low angle for weight, top view for a plan, a chase camera that lags for speed; scripted input for the exact near miss; several takes, the best one kept; two seconds of spare play before and after each shot.
-- Change: one joke or one bet for the whole clip, never one picture for it. Every two seconds or so the viewer gets something new to see: another place, another size of shot, another result of the same act. The same frame and the same line held for most of the clip loses people before the ending, however good the ending is.
-- Light and look: subject brighter than the background, one accent colour, the cleanest corner of the game; the grade the same in every shot. Phones are dim and videos are compressed: no fine noise, no black on black.
+- Change: one joke or one bet for the whole clip, never one picture for it. Every two seconds or so the viewer gets something new to see: another place, another size of shot, another result of the same act. The same frame and the same line held for most of the clip loses people before the ending, however good the ending is. New does not mean regular: shots of visibly different length, never a cut, a hit or a caption on an even count.
+- Light and look: subject brighter than the background, one accent colour, the cleanest corner of the game; the grade the same in every shot. One light source the viewer could point at (a window, a lamp, the sun), shadows that agree with it. What stands closest to the camera has a real surface: fur, wood grain, wet glass, not smooth one-colour plastic; where that cannot be built, frame it from behind, in part or out of focus. Phones are dim and videos are compressed: no fine noise, no black on black.
 - Cutting: on the action, so the movement carries over the cut; the eye finds the next subject where it left the last one; shots long enough to read, then shorter towards the peak; one held breath before it; one slow motion in the whole clip at most, at the moment that decides; speed ramp into it, hard cut out.
-- Weight: hit-stop of a few frames, a small push-in, camera shake that dies fast, dust and debris that stay in frame.
-- Sound: the game's own sounds first, close and dry: engine, steps, breath, impact; hits on the beat; music that drops out just before the peak; low thump and sharp crack together; a riser only once; short fades at every cut, no clicks.
-- Words on screen: the first frame carries one short line that tells a stranger with no sound what the game of this clip is (the rule, the bet, the question); without it the best picture is just a picture. After that one line at a time, about six words, big, in one typeface, up long enough to read twice; it says what the picture cannot (the stakes, the rule, the joke), never what is already seen.
+- Weight: hit-stop of a few frames, a small push-in, camera shake that dies fast, dust and debris that stay in frame. Living things never move like a program: they look before they move, stop short, wait too long, correct, push twice weakly and then once for real; a blink or an ear that turns while the body rests. No two gestures with the same length or curve, no body frozen while its line is read.
+- Sound: the game's own sounds first, close and dry: engine, steps, breath, impact, recorded rather than synthesised, no two alike and no two gaps equal; a ticking clock or a loop under the whole clip sounds like a machine; everything drops out just before the moment that decides, leaving one close, dry, real noise; low thump and sharp crack together; a riser only once; short fades at every cut, no clicks.
+- Words on screen: the first frame carries one short line that tells a stranger with no sound what the game of this clip is (the rule, the bet, the question); without it the best picture is just a picture. After that one line at a time, about six words, big, in one typeface, up long enough to read twice; it says what the picture cannot (the stakes, the rule, the joke), never what is already seen. Written the way a person texts a friend: an aside, half a sentence, lower case if it fits; no numbered cards or labels unless the count itself is the joke. No synthetic voice unless the user asks for one.
 - Endings: the payoff, a beat to feel it, out. Then either a last frame that flows into the first, or the game's name for a second over play that goes on.
 
 How to use it
@@ -293,7 +323,7 @@ How to use it
 - A carrier is one device that runs through the whole clip and tells even a muted viewer where they are: a plan ticked off while it falls apart, a repair bill that grows, a commentator always one step behind, a map losing its safe places. Those are only examples: it comes from this game's own rule, so where the game is unknown describe what the carrier must do and let the recipient find it. Its last use is the punchline, and that is said outright, in words or in an unmistakable picture: a hint that only the maker understands is no ending. A label that merely names what is in the picture carries nothing. It beats captions that comment on the picture.
 - Then the few techniques that make those seconds work, each tied to one of them. Four or five are enough; restraint reads as quality.
 - One line for the finished file: 1080x1920, 60 frames a second when the game runs that fast, H.264 with sound, even loudness.
-- One line for the test: look at a sheet of frames taken from the finished file, the first one at phone size; if it does not say within a second what is going on, choose another opening, not another effect.
+- One line for the test: look at a sheet of frames taken from the finished file, the first one at phone size; if it does not say within a second what is going on, choose another opening, not another effect. Then the whole of it without sound and once for the sound alone, writing down the exact seconds that look fake, feel mechanical or drag; those are repaired before it is handed over.
 - For a generator the picture is yours to decide, and there is no timeline, file format or test: one paragraph per shot, 60 to 110 words, present tense, plain visible things in the order they are seen, one camera move, sound last.
 - For a single repair or question none of this list is needed.
 """
@@ -324,7 +354,7 @@ How to use it
 """
 
 /// Which toolbox a category brings along above Fix. Keep one line per entry: the Windows version has the same table.
-let crafts = ["gaming": gameCraft, "reels": reelsCraft, "development": developmentCraft]
+let crafts = ["gaming": gameCraft, "autopilot": gameCraft, "reels": reelsCraft, "development": developmentCraft]
 
 /// How far the result goes beyond the draft: the slider. Like a category it travels with the draft, so a warm process fits every setting.
 /// The Windows version reads this list too: keep the shape. The first one, the default, sends nothing.

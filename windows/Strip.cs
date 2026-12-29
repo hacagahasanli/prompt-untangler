@@ -133,6 +133,7 @@ public sealed class Strip : Window
         words.Visibility = buttons.Visibility = picking ? Visibility.Hidden : Visibility.Visible;
         picker.Visibility = dial.Visibility = picking ? Visibility.Visible : Visibility.Collapsed;
         top.Height = picking ? Tall + SliderRow : Tall;
+        root.Width = Open || picking ? Wide : Narrow; // six categories need the width of the open strip
         if (picking) dial.Show(Strength);
         picker.Children.Clear();
         if (picking) foreach (var c in Category.All)
@@ -219,7 +220,7 @@ public sealed class Strip : Window
         Open = open;
         if (open) full.Text = Shown;
         scroll.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
-        root.Width = open ? Wide : Narrow;
+        root.Width = open || picking ? Wide : Narrow;
         if (open && Phase == Phase.Writing) scroll.ScrollToEnd(); else scroll.ScrollToTop();
         if (open && SystemParameters.ClientAreaAnimation) scroll.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromSeconds(0.18)));
     }

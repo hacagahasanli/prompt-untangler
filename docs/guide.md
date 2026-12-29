@@ -18,6 +18,7 @@ Everything the app can do. For a quick start, see the [README](../README.md).
 | --- | --- | --- |
 | Set the one you use most | App icon → *My category* | App icon → *My category* |
 | Gaming, for one prompt | **⌃⌥G** | **Ctrl+Alt+G** |
+| Autopilot, for one prompt | **⌃⌥A** | **Ctrl+Alt+A** |
 | Reels, for one prompt | **⌃⌥R** | **Ctrl+Alt+R** |
 | Development ("build"), for one prompt | **⌃⌥B** | **Ctrl+Alt+B** |
 | Copywriting ("write"), for one prompt | **⌃⌥W** | **Ctrl+Alt+W** |
@@ -37,6 +38,8 @@ Click the category in the strip and drag the slider. *Fix* is the default.
 It stays where you leave it, for every category, and a prompt you haven't replaced on the clipboard is written again. You'll also find it in the menu under *Strength*. At any strength, short questions stay short and bug reports get no ideas.
 
 In **Gaming**, *Boost* and *Invent* also direct the picture. "Make it look real" gives an AI nothing to do, so the prompt describes one key frame and names the techniques that build it, each with what you should see: "a *normal map* presses the tyre tracks into the snow", "*planar reflection* turns the lake into a mirror". It covers shapes, surfaces, light, water, effects, camera, animation, impact, sound and interface.
+
+**Autopilot** is for handing a game over. The prompt gives the AI the decisions (rules, balance, controls, look), a bar it can see in play, and a loop: play it as a stranger would, fix what hurts most, play again, take back what got worse. For the decision the game stands on it has two or three rough versions built and keeps the best. Publishing, spending and permanent deletion stay with you. Bugs and questions stay short. It asks for much more work, so the AI takes longer and uses more of your limits.
 
 **Reels** is for game videos. A plot written by someone who has never seen your game makes a dull clip, so the prompt has Claude play it first, find what is tense or funny in its own rules, and build the clip on that: what the first frame shows, what is held back, how it ends. It also covers cuts from footage you have, shots for an AI video generator, shot lists and store pictures.
 
