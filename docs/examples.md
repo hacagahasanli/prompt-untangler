@@ -1,12 +1,13 @@
 # Examples
 
-Real runs of version 1.5.0: the draft as it was typed, and the first result exactly as the app gave it. Nothing was picked from several tries or edited. Yours will differ, because Claude writes each one anew.
+Real runs of the app (1.5.0, and 1.7.0 for the Blueprint one): the draft as it was typed, and the first result exactly as the app gave it. Nothing was picked from several tries or edited. Yours will differ, because Claude writes each one anew.
 
 - [General, Fix](#general-fix): a trip with parents
 - [Copywriting, Fix](#copywriting-fix): an apology to customers
 - [Reels, Boost](#reels-boost): a funny clip from a game, and the clip
 - [Development, Boost](#development-boost): a coffee shop page
 - [Gaming, Boost](#gaming-boost): a snowball game
+- [Gaming, Blueprint](#gaming-blueprint): a game like CS:GO
 
 ## General, Fix
 
@@ -142,3 +143,29 @@ make me landing pgae for my coffe shop, menu n table booking, shud look sick not
 > - Rolling sound drops from a soft crunch to a deep rumble. The final hit gets brief hit-stop, a low thud and a sharp crack.
 >
 > Get the push and release fun with plain shapes first, then add these layers one at a time, keeping it smooth and the slope readable. Choose the tools yourself, play full runs from top to bottom, fix what feels weak, and tell me how to start it and what you couldn't test.
+
+## Gaming, Blueprint
+
+The category was left on *Auto*, which chose *Gaming*.
+
+```text
+make me a game like cs go but in the browser, bots r fine, needs to feel right when u shoot
+```
+
+11.1 seconds later:
+
+> Make me a round-based tactical FPS like CS:GO that runs in the browser, me and bot teammates against a bot team. The shooting has to feel right above all. You die once per round and then watch, so every corner is a decision; the bomb forces one side to move while the other waits; money makes a lost round hurt in the next one.
+>
+> Build in this order (numbers are starting values, tune them by playing):
+>
+> 1. Movement: quick acceleration, hard stops. Tapping the opposite key (counter-strafe) kills your speed almost instantly, and only then is the shot accurate. Walking is silent, running is heard.
+> 2. Gunplay: hitscan rifle, exact first bullet when standing still, then a fixed spray pattern that climbs and swings sideways, so it can be learned. Running sprays wide. A rifle headshot kills or nearly kills.
+> 3. Shot feedback: view punch, muzzle flash, tracers, bullet-hole decals that show the spray on the wall, and a sharp crack over a low thump. Headshots get their own unmistakable sound.
+> 4. Map: one compact map, two bomb sites, a mid that connects them. Both teams reach the chokepoints at nearly the same moment; angles and cover make peeking a choice.
+> 5. Bots: they know only what they see or hear, with reaction time and aim error. They hold angles, trade kills, plant, defuse and rotate on sound.
+> 6. Rounds and economy: about 2 minutes a round, 40-second bomb with quickening beeps, buy time at spawn, kill rewards, a loss bonus. Pistol, SMG, rifle, sniper, armour, smoke and flash.
+> 7. Look and sound: low sun with long shadows, baked ambient occlusion in corners, roughness and normal maps on worn plaster and concrete, dust in the light, players standing out clearly from walls. Footsteps change by surface and are placed in 3D.
+>
+> Use original names, map, models and sounds. Leave online multiplayer for later.
+>
+> Choose the tech yourself and give me the easiest way to open it. Finish and play each part before starting the next, checking screenshots from the player's view and keeping the frame rate steady. At the end, tell me what you couldn't test.

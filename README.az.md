@@ -45,7 +45,7 @@ Sonra `/untangle gaming boost qaralaman` yaz. Promptu göstərir və gözləyir.
 
 ## Kateqoriya
 
-Hansı sahədə işlədiyini seç, prompt həmin sahənin dilində yazılsın: *General* (hər mövzu), *Gaming*, *Autopilot* (oyunu tam AI-yə həvalə et), *Reels* (oyundan qısa video), *Development*, *Copywriting*. Qaralama başqa mövzudadırsa, həmişəki kimi yazılır.
+Seçməyə ehtiyac yoxdur: *Auto* qaralamanı oxuyur və kateqoriyanı özü seçir, zolaq da hansını seçdiyini göstərir. Bu, təxminən bir saniyə çəkir. Həmişə eyni sahədə işləyirsənsə, özün seçə bilərsən: *General* (hər mövzu), *Gaming*, *Autopilot* (oyunu tam AI-yə həvalə et), *Reels* (oyundan qısa video), *Development*, *Copywriting*. Qaralama başqa mövzudadırsa, həmişəki kimi yazılır.
 
 - **Daimi seçim:** ikon → *My category*. ⌃⌥D həmişə onu işlədir.
 - **Yalnız bir prompt üçün:** ⌃⌥G (Gaming), ⌃⌥A (Autopilot), ⌃⌥R (Reels), ⌃⌥B (Development), ⌃⌥W (Copywriting). Windows-da Ctrl+Alt+G, A, R, B, W.
@@ -58,6 +58,7 @@ Zolaqda kateqoriyanın adına bas və slider-i sürüşdür. Standart seçim *Fi
 - **Fix:** sözlərini aydınlaşdırır, istəmədiyin heç nə əlavə etmir.
 - **Boost:** öz ideyanı tam gücü ilə yazır. Ümumi sözlər dəqiq səhnəyə çevrilir, ideyadakı boşluqlar dolur.
 - **Invent:** bunların üstünə bir əsas ideya və bir neçə kiçik ideya əlavə edir. Kiçik ideyalar ayrıca siyahıdadır, bəyənmədiyini silirsən.
+- **Blueprint:** "CS:GO kimi oyun" yazırsan, prompt onu hissələrə ayırır və hər hissəni öz adı ilə istəyir: necə dayanırsan, güllələr necə qalxır, botlar nəyi bilə bilər. [Real nümunə](docs/examples.md#gaming-blueprint).
 
 **Gaming**-də *Boost* və *Invent* görüntünü də qurur. "Real görünsün" AI-a heç nə demir, ona görə prompt bir əsas kadr təsvir edir və onu quran texnikaları nəticəsi ilə birlikdə yazır: "*normal map* təkər izini qara bassın", "*planar reflection* gölü güzgüyə çevirsin". Forma, səth, işıq, su, effekt, kamera, animasiya, zərbə, səs və interfeys daxildir.
 

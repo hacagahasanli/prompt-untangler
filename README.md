@@ -41,19 +41,28 @@ Then type `/untangle` and your messy draft. If you like what comes back, [get th
 
 You copy this:
 
-> make me landing pgae for my coffe shop, menu n table booking, shud look sick not like a template, fast on phone
+> make me a game like cs go but in the browser, bots r fine, needs to feel right when u shoot
 
-You paste this (*Development*, *Boost*, shortened; [the full run](docs/examples.md#development-boost)):
+11 seconds later you paste this (*Auto* chose *Gaming*, strength *Blueprint*; shortened, here is [the full run](docs/examples.md#gaming-blueprint)):
 
-> Build a landing page for my coffee shop where someone standing on the street with a phone can read the menu and book a table in under a minute.
+> Make me a round-based tactical FPS like CS:GO that runs in the browser, me and bot teammates against a bot team. The shooting has to feel right above all. […]
 >
-> The look: the page is the shop's order slip. On a phone, the first screen is a pale oat-coloured slip with the shop name in huge condensed letters running edge to edge, today's opening hours under it, the first menu lines already visible, and one cobalt "Book a table" button within thumb reach. […]
+> 1. **Movement:** quick acceleration, hard stops. Tapping the opposite key (counter-strafe) kills your speed almost instantly, and only then is the shot accurate. […]
+> 2. **Gunplay:** hitscan rifle, exact first bullet when standing still, then a fixed spray pattern that climbs and swings sideways, so it can be learned. […]
+> 3. **Shot feedback:** view punch, muzzle flash, tracers, bullet-hole decals that show the spray on the wall, and a sharp crack over a low thump. […]
+> 5. **Bots:** they know only what they see or hear, with reaction time and aim error. […]
 >
-> It must not become a full-screen latte photo with a centred slogan, three equal cards, or fake paper texture. […]
->
-> Choose the stack, tell me how to open it, and go through a full booking at phone size before handing it over. Say plainly where bookings go and what still needs connecting.
+> Finish and play each part before starting the next, checking screenshots from the player's view and keeping the frame rate steady. At the end, tell me what you couldn't test.
 
-[More examples](docs/examples.md): a trip, an apology email, a game, and a game clip with the video that came out of it.
+[More unedited runs](docs/examples.md): a trip, an apology email, a coffee shop page, and a game clip with the video that came out of it.
+
+### Why the exact words matter
+
+"Better graphics" gives an AI nothing to build. The name of the thing does:
+
+<img src="docs/words.jpg" width="100%" alt="Five moments from one shooter, each split in two: the left half without a layer, the right half with it. Better graphics becomes real models with hands on the gun. More detail becomes rust, wood and salt with normal maps. Nice atmosphere becomes light shafts and dust in the air. Cinematic becomes tone mapping, bloom and colour grade. Add water becomes a wave with foam and reflections.">
+
+<sub>Each picture is one moment of my own game with a single layer switched off (left) and on (right). It shows what the words mean; the game was not made with this tool.</sub>
 
 ## Why it is different
 
