@@ -305,7 +305,8 @@ def strength():
     s = sent(); check("letting go rewrites the prompt in hand", s[0] == "Invent" and '<field name="Gaming"' in s[1], s[0]); check("the draft is the original one", "landing pgae" in s[1]); check("ideas of the category are sent", "creative director whose games" in s[1])
     check("it stays", saved() == "invent", saved()); time.sleep(6); check("the strip says so", any(n == "Category: Gaming, strength: Invent" for n in names()), names()); shot("p-4-done")
     board(DRAFT); shortcut("B"); time.sleep(0.8); s = sent(); check("it holds for every category", s[0] == "Invent" and '<field name="Development"' in s[1], s[0]); done(); time.sleep(0.5)
-    time.sleep(6); open_picker(); click(BLUEPRINT, 75); time.sleep(0.8); s = sent(); check("the last stop is Blueprint", s[0] == "Blueprint" and "What an idea is worth here" not in s[1], s[0]); shot("p-4b-blueprint"); done(); time.sleep(0.5)
+    time.sleep(6); open_picker(); click(BLUEPRINT, 75); time.sleep(0.8); s = sent(); check("the last stop is Blueprint", s[0] == "Blueprint" and "What an idea is worth here" not in s[1], s[0]); shot("p-4b-blueprint")
+    check("Blueprint is written to the end", wait(lambda: "Stop" in names(), 2) and wait(lambda: "Stop" not in names(), 15), names()); time.sleep(0.5) # a click while it is written would rightly start it again
     board("something else"); asked = os.path.getmtime(FAKE); open_picker(); click(BOOST, 75); time.sleep(1.2)
     check("a click on a stop works, and leaves other copies alone", saved() == "boost" and os.path.getmtime(FAKE) == asked, saved())
     open_picker(); at(BOOST); win32api.mouse_event(win32con.MOUSEEVENTF_LEFTDOWN, 0, 0); at(FIX); at(40, 300); time.sleep(0.4); win32api.mouse_event(win32con.MOUSEEVENTF_LEFTUP, 0, 0); time.sleep(0.6)
