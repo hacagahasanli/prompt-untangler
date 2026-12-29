@@ -28,6 +28,8 @@ public sealed class Strip : Window
     public bool Closable;
     /// The field the prompt is written for: the running one, at rest the user's own.
     public Category Category { get; private set; } = Category.Named(null);
+    /// What Auto took this draft for.
+    public Category? Found { get; private set; }
     public event Action<Category>? Choose;
     /// How far results go beyond the draft: the slider.
     public Strength Strength { get; private set; } = Strength.All[0];
@@ -108,7 +110,8 @@ public sealed class Strip : Window
     public void Fail(string why) { Begin(); problem = why; Enter(Phase.Failed); }
     /// A message that has been read makes way for the last result.
     public void Settle(string result) { Begin(); Shown = result; Enter(result.Length > 0 ? Phase.Done : Phase.Hello); }
-    public void For(Category c, Strength s) { Category = c; Strength = s; picking = false; Refresh(); }
+    public void For(Category c, Strength s) { if (c.Id != Category.Id || Phase == Phase.Thinking) Found = null; Category = c; Strength = s; picking = false; Refresh(); }
+    public void Take(Category c) { Found = c; Refresh(); }
     public void Say(string s, bool tick = false) { note = s; copied = tick; Refresh(); }
 
     public void Update(string text)
@@ -119,6 +122,7 @@ public sealed class Strip : Window
         if (first) Refresh(); else { ShowLine(); Changed?.Invoke(); }
     }
 
+    private string Kind => Category.Name + (Found is { } f ? ": " + f.Name : "");
     private void Refresh()
     {
         label.Text = note.Length > 0 ? note : Phase switch
@@ -133,15 +137,15 @@ public sealed class Strip : Window
         words.Visibility = buttons.Visibility = picking ? Visibility.Hidden : Visibility.Visible;
         picker.Visibility = dial.Visibility = picking ? Visibility.Visible : Visibility.Collapsed;
         top.Height = picking ? Tall + SliderRow : Tall;
-        root.Width = Open || picking ? Wide : Narrow; // six categories need the width of the open strip
+        root.Width = Open || picking ? Wide : Narrow; // the categories need the width of the open strip
         if (picking) dial.Show(Strength);
         picker.Children.Clear();
         if (picking) foreach (var c in Category.All)
-            picker.Children.Add(Pill(c.Name, c.Name, c.Id == Category.Id, Shortcut(c) is { Length: > 0 } keys ? $"{c.Name}. For one prompt only: {keys}" : c.Name, () => Choose?.Invoke(c)));
+            picker.Children.Add(Pill(c.Name, c.Name, c.Id == Category.Id, Shortcut(c) is { Length: > 0 } keys ? $"{c.Name}. For one prompt only: {keys}" : c.IsAuto ? "Reads your draft and picks one of these itself" : c.Name, () => Choose?.Invoke(c)));
         buttons.Children.Clear();
         // Messages need the room more than the category does.
         if (Phase != Phase.Failed && (note.Length == 0 || copied || note.StartsWith("Pasted")))
-            buttons.Children.Add(Pill(Category.Name + (Strength.Guide.Length == 0 ? "" : " · " + Strength.Name), $"Category: {Category.Name}, strength: {Strength.Name}", false, "What kind of work the prompt is for, and how far it goes beyond your words", () => Pick(true)));
+            buttons.Children.Add(Pill(Kind + (Strength.Guide.Length == 0 ? "" : " · " + Strength.Name), $"Category: {Kind}, strength: {Strength.Name}", false, "What kind of work the prompt is for, and how far it goes beyond your words", () => Pick(true)));
         if (Busy) Add(Square, "Stop", Raw, () => Stop?.Invoke());
         if (Phase == Phase.Stopped) Add("\uE72C", "Start again", Clean, () => Retry?.Invoke());
         if (!Busy && Shown.Length > 0) Add(copied ? "\uE8FB" : "\uE8C8", "Copy", Clean, () => Copy?.Invoke());
@@ -265,10 +269,10 @@ public sealed class Strip : Window
     }
 }
 
-/// The strength slider: three stops. It moves with the mouse and takes effect when let go, so passing a stop on the way starts nothing.
+/// The strength slider. It moves with the mouse and takes effect when let go, so passing a stop on the way starts nothing.
 internal sealed class Dial : Grid
 {
-    private const double Track = 196, Knob = 18;
+    private const double Track = 230, Knob = 18;
     private readonly Slider slider = new() { Minimum = 0, Maximum = Strength.All.Count - 1, TickFrequency = 1, SmallChange = 1, LargeChange = 1, Width = Track, Height = 24, Focusable = false, Cursor = Cursors.Hand };
     private readonly Canvas face = new() { Width = Track, Height = 40, IsHitTestVisible = false };
     private readonly Border fill = new() { Height = 4, CornerRadius = new(2), Background = Strip.Fill(Strip.Clean, 1) }, knob = new() { Width = Knob, Height = Knob, CornerRadius = new(Knob / 2), Background = Strip.Fill(Strip.Paper, 1) };

@@ -11,7 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var returnTo: Form?
     private var status: NSStatusItem!
     private var hotKeys: [String: EventHotKeyRef] = [:]
-    private var made = Category.named("general"), madeStrength = Strength.all[0] // what the last result was written as
+    private var made = Category.named("auto"), madeStrength = Strength.all[0] // what the last result was written as
     private var run = 0
     private var restTimer: Timer?
     private var lastDraft = "", lastResult = ""
@@ -66,7 +66,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         Task {
             var drawn = Date.distantPast
             do {
-                let result = try await Engine.shared.write(text, as: category, strength) { partial in
+                let result = try await Engine.shared.write(text, as: category, strength, onSort: { if self.run == id { self.model.found = $0; self.model.resized() } }) { partial in
                     DispatchQueue.main.async { // at most 12 updates a second: the eye gains nothing from more, the layout costs
                         guard self.run == id, self.model.busy, Date().timeIntervalSince(drawn) > 0.08 else { return }
                         drawn = Date()
@@ -103,8 +103,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     /// Picked in the strip: it stays, and the prompt in hand is written again for it.
     private func choose(_ c: Category) {
+        let taken = model.found?.id // Auto had already found it
         mine = c; model.picking = false; model.category = c
-        if c.id != made.id, inHand { start(lastDraft, as: c, again: true) }
+        if c.id != made.id, c.id != taken, inHand { start(lastDraft, as: c, again: true) }
     }
     /// How far results go beyond the draft, for every category.
     private var strength: Strength {
@@ -150,7 +151,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         restTimer = .scheduledTimer(withTimeInterval: s, repeats: false) { _ in
             MainActor.assumeIsolated {
                 if self.model.form == .strip, self.model.hovering || self.model.open, self.returnTo != nil || !self.keep { return self.restLater(2) }
-                if !self.model.busy { self.model.resting = true; self.model.category = self.mine }
+                if !self.model.busy { self.model.resting = true; if self.model.category.id != self.mine.id { self.model.category = self.mine } }
                 if !self.keep { self.returnTo = nil; self.settle(); return self.go(.hidden) }
                 if let back = self.returnTo { self.returnTo = nil; self.settle(); self.go(back) }
             }
@@ -254,8 +255,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let n = Int(id.id)
             MainActor.assumeIsolated { (NSApp.delegate as? AppDelegate)?.fix(as: n > 0 && n < Category.all.count ? Category.all[n] : nil) }; return noErr
         }, 1, &spec, nil, nil)
-        let codes = ["": kVK_ANSI_D, "G": kVK_ANSI_G, "B": kVK_ANSI_B, "W": kVK_ANSI_W, "R": kVK_ANSI_R]
-        for (n, c) in Category.all.enumerated() { // the first one, General, has no key of its own: its place is ⌃⌥D
+        let codes = ["": kVK_ANSI_D, "A": kVK_ANSI_A, "G": kVK_ANSI_G, "B": kVK_ANSI_B, "W": kVK_ANSI_W, "R": kVK_ANSI_R]
+        for (n, c) in Category.all.enumerated() where n == 0 || !c.key.isEmpty { // the first place is ⌃⌥D: whatever the user's own category is
             var ref: EventHotKeyRef?
             if let code = codes[c.key], RegisterEventHotKey(UInt32(code), UInt32(controlKey | optionKey), EventHotKeyID(signature: 0x44555A45, id: UInt32(n)), GetApplicationEventTarget(), 0, &ref) == noErr { hotKeys[c.key] = ref }
         }

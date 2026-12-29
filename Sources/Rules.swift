@@ -92,12 +92,36 @@ func rules(language: String) -> String {
 
 /// The user's line of work. Its guide goes in front of the draft, not into the instruction above, so a process that is already warm fits any category.
 /// The Windows version reads this list from here too: keep one Category(...) per entry, in this shape.
+/// Auto: asked before the draft is written, in the same process. About a second, and the prompt itself is then exactly what the picked category would give.
+/// The Windows version reads it by name.
+let sortQuestion = """
+Before anything is written, one question about the draft below: which line of work is it about? Sort it; do not rewrite or answer it.
+gaming: making or changing a game: design, code, art, levels, feel, menus
+reels: a short video, clip or trailer, its script, cut or captions, also when it shows a game
+autopilot: a game handed over whole, to be improved or finished alone, without questions
+development: software that is not a game: a site, app, backend, script, data, a bug
+copywriting: words people will read: a post, ad, email, page copy, product text
+general: everything else: a question, a reply, a plan, research, or a draft that fits none of these clearly
+Answer with that one word and nothing else.
+"""
+
 struct Category {
     let id, name, key, guide: String
     /// What a good idea is in this trade. Used only when the user asks for ideas.
     let ideas: String
     static func named(_ id: String) -> Category { all.first { $0.id == id } ?? all[0] }
+    var isAuto: Bool { id == "auto" }
+    /// The one-word answer to sortQuestion. Anything unexpected is General: no field is better than a wrong one.
+    static func sorted(_ answer: String) -> Category {
+        let word = answer.lowercased().prefix { !$0.isWhitespace }.filter(\.isLetter)
+        return all.first { $0.id == word && !$0.isAuto } ?? named("general")
+    }
     static let all = [
+        Category(id: "auto", name: "Auto", key: "", guide: """
+
+""", ideas: """
+
+"""),
         Category(id: "general", name: "General", key: "", guide: """
 
 """, ideas: """
@@ -386,6 +410,19 @@ The user did not ask for a correction. They want a creative partner: take their 
 - Everything the user fixed stays fixed: platform, size, mood, count, "simple", "small", "no text". Under such a limit the idea has to live inside it and cost little.
 - Your ideas are proposals in the user's name, never facts about their world: no invented names, numbers, technologies, deadlines or audiences.
 - Length: 160 to 230 words for something to build, design or write. The ideas come first; cut the advice around them.
+"""),
+        Strength(id: "blueprint", name: "Blueprint", hint: "Takes it apart, asks for every part", guide: """
+The user names something big in a few words, often by its model ("a game like CS:GO", "an app like Notion"), and wants all of it. Those words hide dozens of decisions, and an assistant that gets only the words builds a flat box with the right title. Do the analysis the user has no time for: take the thing apart in your head, find what really makes it work, and ask for each part by name.
+- First the heart: in two or three sentences, what a person does in it from one moment to the next, and why the model they name grips people. Not its genre: its tension. In a round of CS:GO you die once and then watch, so every corner is a decision; the bomb forces one side to move and the other to wait; money makes a lost round hurt in the next one.
+- Then the parts, numbered, in the order they should be built. Five to seven for a whole thing. Each is one part a person would miss if it were gone, in two lines, at most 40 words: its name in the trade's own term; how it behaves, with the one relation or value that makes it feel right (the first bullet is exact and the spray climbs in a pattern that can be learned; standing still is accurate, running is not); and what you see or hear when it is right, so it can be checked by looking.
+- The parts come from this thing, not from a list for its kind. Test each: would the same line fit another game or app? Then it is not analysed yet. Look where the quality of the model really sits and where a quick copy always fails: how the body stops, what the sound gives away, how the space makes people meet, what the opponents know and do not know.
+- Every part leaves something that runs and is better to look at or to play than the one before. The first makes the heart work with plain shapes. Picture and sound are one or two numbered parts like the others, not a group of their own: four to six named techniques, each on a named thing with its visible result, never "make it realistic".
+- Values from your own knowledge of the model are starting points: say so once ("başlanğıc dəyərləri", "starting values"), to be tuned by playing. If you are not sure of a fact about the model, describe the behaviour and leave the number out.
+- A model gives rules and feel, not property: the result has its own name, places, characters, sounds and pictures. One short sentence.
+- If the draft has no model, choose the part of the thing that carries it and analyse that the same way. What the user fixed (platform, size, "simple", players) rules: then fewer parts, each complete. Whatever is too big for the first version (online play, accounts, a shop) is named in one line as left for later, unless the draft asks for it.
+- No new central idea and no twist: the user wants this thing, understood to the bottom.
+- End with how to work, in two or three sentences: one part at a time, each run and tried before the next, a look at the result from where the user will see it, what is wrong fixed before going on; and at the end what could not be tried.
+- Length: 230 to 320 words for a whole thing, everything included; the user is waiting for it. This replaces every other length and the separate picture group asked for elsewhere. For one part of something that exists (the shooting, the map, the checkout) analyse only that part, in three to five points and under 200 words.
 """),
     ]
 }

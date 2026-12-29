@@ -10,7 +10,9 @@ final class CardModel: ObservableObject {
     @Published var open = false
     @Published var copied = false
     /// The field the prompt is written for: the running one, at rest the user's own.
-    @Published var category = Category.named("general")
+    @Published var category = Category.named("auto") { didSet { found = nil } }
+    /// What Auto took this draft for.
+    @Published var found: Category?
     /// How far results go beyond the draft: the slider.
     @Published var strength = Strength.all[0]
     /// The categories and the slider are showing.
@@ -41,7 +43,7 @@ final class CardModel: ObservableObject {
         if resting { return "" }
         switch phase {
         case .idle: return ""
-        case .thinking: return category.guide.isEmpty ? "Reading" : category.name // which field it understood
+        case .thinking: let c = found ?? category; return c.guide.isEmpty ? "Reading" : c.name // which field it understood
         case .writing: return "Writing"
         case .done: return note.hasPrefix("Pasted") ? "Pasted" : "Ready"
         case .stopped: return "Stopped"
@@ -87,7 +89,7 @@ struct Card: View {
     static let raw = Color(red: 1.0, green: 0.47, blue: 0.36)
     static let clean = Color(red: 0.42, green: 0.93, blue: 0.72)
 
-    /// Six categories need the width of the open strip.
+    /// The categories need the width of the open strip.
     private var width: CGFloat { m.open || m.picking ? 600 : 510 }
     static let sliderRow: CGFloat = 46
     /// Where the finger is, 0...1, while the slider is held.
@@ -135,9 +137,10 @@ struct Card: View {
         if case .failed = m.phase { return false }
         return m.note.isEmpty || m.copied || m.note.hasPrefix("Pasted")
     }
+    private var kind: String { m.category.name + (m.found.map { ": " + $0.name } ?? "") }
     private var chip: some View {
-        pill(m.category.name + (m.strength.guide.isEmpty ? "" : " · " + m.strength.name), chosen: false) { m.picking = true }
-            .help("What kind of work the prompt is for, and how far it goes beyond your words").accessibilityLabel("Category: \(m.category.name), strength: \(m.strength.name)").accessibilityHint("Shows the categories and the strength slider").padding(.trailing, 4)
+        pill(kind + (m.strength.guide.isEmpty ? "" : " · " + m.strength.name), chosen: false) { m.picking = true }
+            .help("What kind of work the prompt is for, and how far it goes beyond your words").accessibilityLabel("Category: \(kind), strength: \(m.strength.name)").accessibilityHint("Shows the categories and the strength slider").padding(.trailing, 4)
     }
     /// One click on the category, one on the new one. No menu, so nothing takes the focus.
     private var picker: some View {
@@ -146,10 +149,10 @@ struct Card: View {
             .contentShape(Rectangle()).onTapGesture { m.picking = false }
     }
     private var categories: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 5) {
             ForEach(Category.all, id: \.id) { c in
                 pill(c.name, chosen: c.id == m.category.id) { act.choose(c) }
-                    .help(c.key.isEmpty ? "Any topic" : "\(c.name). For one prompt only: ⌃⌥\(c.key)")
+                    .help(c.isAuto ? "Reads your draft and picks one of these itself" : c.key.isEmpty ? "Any topic" : "\(c.name). For one prompt only: ⌃⌥\(c.key)")
                     .accessibilityAddTraits(c.id == m.category.id ? .isSelected : [])
             }
             Spacer(minLength: 0)
@@ -157,9 +160,9 @@ struct Card: View {
         .padding(.leading, 76).padding(.bottom, 4).frame(height: 66)
     }
 
-    /// Three stops. It moves with the finger and takes effect when let go, so passing a stop on the way starts nothing.
+    /// It moves with the finger and takes effect when let go, so passing a stop on the way starts nothing.
     private var slider: some View {
-        let all = Strength.all, last = CGFloat(all.count - 1), track: CGFloat = 196
+        let all = Strength.all, last = CGFloat(all.count - 1), track: CGFloat = 230
         let now = held.map { all[Int(($0 * last).rounded())] } ?? m.strength
         let at = held ?? CGFloat(all.firstIndex { $0.id == m.strength.id } ?? 0) / last
         func place(_ x: CGFloat) -> CGFloat { min(1, max(0, (x - 9) / (track - 18))) }
@@ -173,10 +176,11 @@ struct Card: View {
                     }
                     Circle().fill(Self.paper).frame(width: 18, height: 18).shadow(color: .black.opacity(0.4), radius: 2, y: 1).offset(x: at * (track - 18))
                 }.frame(height: 18)
-                HStack(spacing: 0) {
+                ZStack { // each name under its stop, the outer two flush with the ends
                     ForEach(all.indices, id: \.self) { i in
                         Text(all[i].name).font(.system(size: 11, weight: .semibold)).foregroundColor(all[i].id == now.id ? Self.clean : Self.paper.opacity(0.6))
-                        if i < all.count - 1 { Spacer(minLength: 0) }
+                            .fixedSize().frame(width: i == 0 || i == all.count - 1 ? track : nil, alignment: i == 0 ? .leading : i == all.count - 1 ? .trailing : .center)
+                            .offset(x: i == 0 || i == all.count - 1 ? 0 : (CGFloat(i) / last - 0.5) * (track - 18))
                     }
                 }
             }

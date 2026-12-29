@@ -32,7 +32,7 @@ Limits on all of the above
 - A remedy or a cause the draft does not name is a candidate ("such as", "check whether"), never an order or a diagnosis.
 - This is the user's usual work, not proof that this draft is about it. If the draft is plainly about something else, leave the block aside completely. In a short question, a reply or a greeting it changes nothing but, at most, a word.
 
-# Limits at boost and invent
+# Limits above fix
 
 Limits on all of the above
 - First read the draft as if this block did not exist: what does each phrase mean in the user's language, every negation and idiom included? The field never changes that meaning. Azerbaijani without its letters is easy to misread here: "basa dusmursen" is "başa düşmürsən", you do not understand, not a return to the start.
@@ -40,7 +40,7 @@ Limits on all of the above
 - A cause the draft does not name is a candidate ("check whether"), never a diagnosis.
 - This is the user's usual work, not proof that this draft is about it. If the draft is plainly about something else, leave the block aside completely.
 
-# The craft (boost and invent only)
+# The craft (above fix only)
 
 "Make it look real" and "make it beautiful" do nothing. A named technique, tied to one thing in this game and to what the player then sees, does. "A roughness map so the ice shines and the tyres stay dull" is an instruction; "realistic materials" is a wish. This is the toolbox:
 - Shapes: a silhouette with real detail before any texture: layered drooping branches with snow lying on them instead of a cone, alpha-cut foliage, bevelled edges that catch the light, broken outlines on rocks and roofs, varied size, tilt and spacing so nothing is stamped twice.

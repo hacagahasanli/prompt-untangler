@@ -9,6 +9,7 @@ part = lambda name: re.search(rf'let {name} = """\n(.*?)\n"""', swift, re.S)[1]
 version = re.search(r"<Version>(.*?)</Version>", (root / "windows/PromptUntangler.csproj").read_text(encoding="utf-8"))[1]
 language = re.search(r'^\s*: "(the draft.*)"$', swift, re.M)[1]
 categories = re.findall(r'Category\(id: "(\w+)", name: "(\w+)", key: "\w?", guide: """\n(.*?)\n""", ideas: """\n(.*?)\n"""\)', swift, re.S)
+categories = [c for c in categories if c[0] != "auto"]  # here Claude reads the draft and picks by itself
 strengths = re.findall(r'Strength\(id: "(\w+)", name: "(\w+)", hint: "([^"]+)", guide: """\n(.*?)\n"""\)', swift, re.S)
 crafts = dict(re.findall(r'"(\w+)": (\w+Craft)\b', swift))
 
@@ -35,7 +36,7 @@ $ARGUMENTS
 
 1. If the draft starts with a category ({', '.join(c[0] for c in categories)}) or a strength ({', '.join(s[0] for s in strengths)}), in either order, those words are settings and not part of the draft. Defaults: the category the draft is plainly about, otherwise general; strength fix.
 2. For any category but general, read [fields/](fields/) `<category>.md` next to this file: it is the <field> block the rules mention.
-3. For boost or invent, read [strengths/](strengths/) `<strength>.md`: it is the <strength> block. In the category's file, "The craft" and "What an idea is worth here" apply only then, the second only to invent.
+3. For boost, invent or blueprint, read [strengths/](strengths/) `<strength>.md`: it is the <strength> block. In the category's file, "The craft" and "What an idea is worth here" apply only then, the second only to invent.
 4. Read no other files and look nothing up; the draft is all you need. Then follow the rules.
 
 # Rules
@@ -45,7 +46,7 @@ $ARGUMENTS
 for id, name, guide, ideas in categories:
     if not guide.strip():
         continue
-    craft = f'\n\n# The craft (boost and invent only)\n\n{part(crafts[id])}' if id in crafts else ""
+    craft = f'\n\n# The craft (above fix only)\n\n{part(crafts[id])}' if id in crafts else ""
     write(f"fields/{id}.md", f"""# {name}
 
 {guide.strip()}
@@ -54,7 +55,7 @@ for id, name, guide, ideas in categories:
 
 {part("fieldRule")}
 
-# Limits at boost and invent
+# Limits above fix
 
 {part("strongFieldRule")}{craft}
 

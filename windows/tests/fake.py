@@ -5,6 +5,13 @@ sys.stdin.reconfigure(encoding="utf-8"); sys.stdout.reconfigure(encoding="utf-8"
 line = sys.stdin.readline()
 if not line: sys.exit()
 draft = json.loads(line)["message"]["content"]
+if draft.startswith("Before anything is written"): # Auto asks for the category first, then sends the draft for it
+    time.sleep(0.5); word = os.environ.get("FAKE_SORT", "development")
+    print(json.dumps({"type": "stream_event", "event": {"type": "content_block_delta", "delta": {"type": "text_delta", "text": word}}}), flush=True)
+    print(json.dumps({"type": "result", "is_error": False, "result": word}), flush=True)
+    line = sys.stdin.readline()
+    if not line: sys.exit()
+    draft = json.loads(line)["message"]["content"]
 with open(os.path.join(os.environ["TEMP"], "fake-claude.json"), "w", encoding="utf-8") as f: json.dump({"args": sys.argv[1:], "draft": draft}, f)
 answer = ("Build a landing page for my coffee shop that looks striking and unmistakably its own. ə ı ş ğ ✓\n\n"
           "Design:\n- Pick one clear visual idea and carry it through type, color, spacing and motion.\n- Design for the phone first.\n\n"

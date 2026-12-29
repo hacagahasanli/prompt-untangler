@@ -58,9 +58,10 @@ You paste this (*Development*, *Boost*, shortened; [the full run](docs/examples.
 ## Why it is different
 
 - **It works everywhere, not in one chat box.** Copy, shortcut, paste. A thin strip at the top of the screen shows the prompt taking shape and never takes focus from what you are typing in.
+- **It finds the category itself.** *Auto* reads your draft and decides whether it is about a game, a video, software or text, so you don't have to set anything.
 - **It speaks your trade.** In *Gaming*, "the enemy hits out of nowhere" becomes a missing *telegraph*. In *Development*, "two clicks send two orders" becomes a *double submit*. There are categories for game videos (*Reels*) and *Copywriting* too.
 - **It can hand the whole game over.** *Autopilot* writes a prompt that gives the AI the decisions, a bar it can see in play, and a loop of playing and fixing until the game gets there.
-- **You decide how far it goes.** *Fix* only makes your words clear. *Boost* writes your own idea at full power. *Invent* brings ideas of its own.
+- **You decide how far it goes.** *Fix* only makes your words clear. *Boost* writes your own idea at full power. *Invent* brings ideas of its own. *Blueprint* takes "a game like CS:GO" apart and asks for each part by name: how you stop, how the spray climbs, what the bots may know.
 - **It knows when to stay small.** A big idea gets a full prompt; a short question stays a short question.
 - **Any language in.** Write the draft in the language you think in, and get the prompt in that language or in English.
 - **Your exact bits stay exact.** Code blocks go back untouched, and passwords and keys it recognises are hidden before anything is sent.

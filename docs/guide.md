@@ -12,7 +12,7 @@ Everything the app can do. For a quick start, see the [README](../README.md).
 
 ### Pick your category
 
-*General* suits any topic. To change it:
+You don't have to. *Auto* reads the draft, picks one of the categories below, and the strip shows which one it took. That costs about a second. If you always do the same kind of work, or Auto gets one wrong, choose yourself:
 
 | | Mac | Windows |
 | --- | --- | --- |
@@ -34,10 +34,11 @@ Click the category in the strip and drag the slider. *Fix* is the default.
 | **Fix** | Your words, made clear. It adds nothing you didn't ask for. |
 | **Boost** | Your own idea, written at full power: vague words become exact pictures, and gaps in the idea get filled. |
 | **Invent** | All of that, plus one central idea and a few smaller ones of its own. The smaller ones sit in a separate list, so you can strike any of them. |
+| **Blueprint** | For "a game like CS:GO" or "an app like Notion". It works out what makes the model you named work, and asks for it part by part, in the order to build them, each with what you should see when it is right. It adds no twist of its own. |
 
 It stays where you leave it, for every category, and a prompt you haven't replaced on the clipboard is written again. You'll also find it in the menu under *Strength*. At any strength, short questions stay short and bug reports get no ideas.
 
-In **Gaming**, *Boost* and *Invent* also direct the picture. "Make it look real" gives an AI nothing to do, so the prompt describes one key frame and names the techniques that build it, each with what you should see: "a *normal map* presses the tyre tracks into the snow", "*planar reflection* turns the lake into a mirror". It covers shapes, surfaces, light, water, effects, camera, animation, impact, sound and interface.
+In **Gaming**, everything above *Fix* also directs the picture. "Make it look real" gives an AI nothing to do, so the prompt describes one key frame and names the techniques that build it, each with what you should see: "a *normal map* presses the tyre tracks into the snow", "*planar reflection* turns the lake into a mirror". It covers shapes, surfaces, light, water, effects, camera, animation, impact, sound and interface.
 
 **Autopilot** is for handing a game over. The prompt gives the AI the decisions (rules, balance, controls, look), a bar it can see in play, and a loop: play it as a stranger would, fix what hurts most, play again, take back what got worse. For the decision the game stands on it has two or three rough versions built and keeps the best. Publishing, spending and permanent deletion stay with you. Bugs and questions stay short. It asks for much more work, so the AI takes longer and uses more of your limits.
 

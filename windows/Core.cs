@@ -39,6 +39,13 @@ public sealed record Category(string Id, string Name, string Key, string Guide, 
     public static Category Named(string? id) => All.FirstOrDefault(c => c.Id == id) ?? All[0];
     internal static string Part(string name) => Regex.Match(Swift, $"let {name} = \"\"\"\n([\\s\\S]*?)\n\"\"\"") is { Success: true } m ? m.Groups[1].Value : throw new Failure("Rules.swift has changed shape.");
 
+    public bool IsAuto => Id == "auto";
+    /// The one-word answer to sortQuestion. Anything unexpected is General: no field is better than a wrong one.
+    public static Category Sorted(string answer)
+    {
+        var word = new string(answer.ToLowerInvariant().TakeWhile(c => !char.IsWhiteSpace(c)).Where(char.IsLetter).ToArray());
+        return All.FirstOrDefault(c => c.Id == word && !c.IsAuto) ?? Named("general");
+    }
     /// The toolbox this category brings along above Fix, by the table in Rules.swift.
     public string? Craft => Regex.Match(Swift, $"\"{Id}\": (\\w+Craft)\\b") is { Success: true } m ? Part(m.Groups[1].Value) : null;
 
@@ -127,7 +134,7 @@ public sealed class Worker
     public static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PromptUntangler");
     public readonly DateTime Born = DateTime.UtcNow;
     private readonly Process process;
-    private readonly TaskCompletionSource<string> done = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private volatile TaskCompletionSource<string> done = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly StringBuilder text = new();
     private volatile Action<string>? onText;
 
@@ -170,8 +177,10 @@ public sealed class Worker
 
     public bool Ready => !process.HasExited && DateTime.UtcNow - Born < TimeSpan.FromMinutes(30);
 
-    public async Task<string> Ask(string message, Action<string> onText)
+    /// `more`: another message follows, so the process stays.
+    public async Task<string> Ask(string message, Action<string> onText, bool more = false)
     {
+        if (done.Task.IsCompletedSuccessfully) { text.Clear(); done = new(TaskCreationOptions.RunContinuationsAsynchronously); }
         this.onText = onText;
         try
         {
@@ -181,7 +190,7 @@ public sealed class Worker
         catch (IOException) { done.TrySetException(new Failure("The Claude process has closed, try again.")); }
         try { return await done.Task.WaitAsync(TimeSpan.FromSeconds(60)); }
         catch (TimeoutException) { throw new Failure("Claude did not answer in time. Check your connection."); }
-        finally { this.onText = null; Stop(); }
+        finally { this.onText = null; if (!more) Stop(); }
     }
 
     public void Stop() { try { if (!process.HasExited) process.Kill(entireProcessTree: true); } catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or AggregateException) { } }
@@ -239,8 +248,10 @@ public sealed class Engine
         category.Field(strength) + (hidden.Notes.Count > 0 ? $"<hidden>\n{string.Join("\n", hidden.Notes)}\n</hidden>\n\n" : "")
         + strength.Block(category) + $"<draft>\n{hidden.Text}\n</draft>\n\nWrite the master prompt for this draft. Output only that message." + (language == "en" ? " Write it in English." : "");
 
-    /// The draft becomes a master prompt.
-    public async Task<string> Write(string draft, Category category, Strength strength, Action<string> onText, CancellationToken stop = default)
+    public static string Sorting(Shield.Sealed hidden) => Category.Part("sortQuestion") + $"\n\n<draft>\n{hidden.Text}\n</draft>";
+
+    /// The draft becomes a master prompt. With Auto, `onSort` hears which category it turned out to be.
+    public async Task<string> Write(string draft, Category category, Strength strength, Action<string> onText, Action<Category>? onSort = null, CancellationToken stop = default)
     {
         draft = draft.Replace("\r\n", "\n").Trim();
         if (draft.Length < 2) throw new Failure("There is no text.");
@@ -255,6 +266,12 @@ public sealed class Engine
                 stop.ThrowIfCancellationRequested();
                 worker = spare?.Ready == true ? spare : new Worker(Language);
                 spare = null; active = worker;
+            }
+            if (category.IsAuto)
+            {
+                try { category = Category.Sorted(await worker.Ask(Sorting(hidden), _ => { }, true)); }
+                catch { worker.Stop(); throw; }
+                onSort?.Invoke(category);
             }
             var body = (await worker.Ask(Message(hidden, Language, category, strength) + extra, onText)).Trim();
             var lost = Shield.Missing(hidden.Text, body);

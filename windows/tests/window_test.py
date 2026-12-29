@@ -185,7 +185,7 @@ def tray():
     for n, how in enumerate(("left", "right")):
         found[0].click_input(button=how); time.sleep(1); shot(f"t-menu-{how}")
         items = [m.window_text() for w in d.windows(process=p.pid) for m in w.descendants(control_type="MenuItem")]
-        check(f"{how} click opens the menu", "Fix what I copied" in items and "Fix it as Gaming" in items and "My category: General" in items and "Strength: Fix" in items and "Always keep at the top" in items and "Quit" in items, items)
+        check(f"{how} click opens the menu", "Fix what I copied" in items and "Fix it as Gaming" in items and "My category: Auto" in items and "Strength: Fix" in items and "Always keep at the top" in items and "Quit" in items, items)
         if how == "left": keys(win32con.VK_ESCAPE); time.sleep(0.5); found = found if found[0].is_visible() else found
     for w in d.windows(process=p.pid):
         for m in w.descendants(control_type="MenuItem"):
@@ -273,6 +273,10 @@ def category():
     press("Category"); away(); time.sleep(0.6); shot("c-5-left"); check("the choices close when the mouse leaves", any(b.window_text().startswith("Category") for b in buttons()))
     check("Notepad still has the focus", win32gui.GetForegroundWindow() == pad)
     board(DRAFT); shortcut(); done(); check("General sends no field", sent() == "none", sent())
+    time.sleep(6); press("Category"); press("Auto"); done(); time.sleep(0.5); shot("c-6-auto")
+    check("Auto finds the category itself", sent() == "Development" and saved() == "auto", [sent(), saved()])
+    check("and says which", any(b.window_text().startswith("Category: Auto: Development") for b in buttons()), [b.window_text() for b in buttons()])
+    asked = os.path.getmtime(FAKE); press("Category"); press("Development"); time.sleep(1.5); check("picking what Auto found does not rewrite", os.path.getmtime(FAKE) == asked)
 
 def strength():
     """The slider: how far a result goes beyond the draft."""
@@ -290,17 +294,18 @@ def strength():
     def at(x, y=75):
         l, t, r, _ = win32gui.GetWindowRect(strip()); k = (r - l) / 660; win32api.SetCursorPos((int(l + x * k), int(t + y * k))); time.sleep(0.12)
     def done(): return wait(lambda: board() not in ("", DRAFT), 12)
-    FIX, BOOST, INVENT = 121, 210, 299 # where the three stops are
+    FIX, BOOST, INVENT, BLUEPRINT = 121, 192, 262, 333 # where the stops are
 
     settings(Keep=True, Category="gaming"); away(); p = start(); wait(small, 5); focus()
     board(DRAFT); away(); shortcut(); check("starts on Fix", done() and sent()[0] == "none", sent()[0]); time.sleep(0.5); check("Fix is not mentioned", any(n == "Category: Gaming, strength: Fix" for n in names()), names())
     open_picker(); shot("p-1-slider"); asked = os.path.getmtime(FAKE)
-    at(FIX); win32api.mouse_event(win32con.MOUSEEVENTF_LEFTDOWN, 0, 0); at(165); at(BOOST); at(255); shot("p-2-dragging"); at(INVENT); time.sleep(0.6)
+    at(FIX); win32api.mouse_event(win32con.MOUSEEVENTF_LEFTDOWN, 0, 0); at(155); at(BOOST); at(230); shot("p-2-dragging"); at(INVENT); time.sleep(0.6)
     check("nothing starts while dragging", os.path.getmtime(FAKE) == asked and saved() == "fix", saved())
     win32api.mouse_event(win32con.MOUSEEVENTF_LEFTUP, 0, 0); time.sleep(0.8); shot("p-3-invent")
     s = sent(); check("letting go rewrites the prompt in hand", s[0] == "Invent" and '<field name="Gaming"' in s[1], s[0]); check("the draft is the original one", "landing pgae" in s[1]); check("ideas of the category are sent", "creative director whose games" in s[1])
     check("it stays", saved() == "invent", saved()); time.sleep(6); check("the strip says so", any(n == "Category: Gaming, strength: Invent" for n in names()), names()); shot("p-4-done")
     board(DRAFT); shortcut("B"); time.sleep(0.8); s = sent(); check("it holds for every category", s[0] == "Invent" and '<field name="Development"' in s[1], s[0]); done(); time.sleep(0.5)
+    time.sleep(6); open_picker(); click(BLUEPRINT, 75); time.sleep(0.8); s = sent(); check("the last stop is Blueprint", s[0] == "Blueprint" and "What an idea is worth here" not in s[1], s[0]); shot("p-4b-blueprint"); done(); time.sleep(0.5)
     board("something else"); asked = os.path.getmtime(FAKE); open_picker(); click(BOOST, 75); time.sleep(1.2)
     check("a click on a stop works, and leaves other copies alone", saved() == "boost" and os.path.getmtime(FAKE) == asked, saved())
     open_picker(); at(BOOST); win32api.mouse_event(win32con.MOUSEEVENTF_LEFTDOWN, 0, 0); at(FIX); at(40, 300); time.sleep(0.4); win32api.mouse_event(win32con.MOUSEEVENTF_LEFTUP, 0, 0); time.sleep(0.6)

@@ -12,7 +12,7 @@ public sealed class Settings
 {
     public string Language { get; set; } = "same";
     /// The user's own line of work, the one Ctrl+Alt+D writes for.
-    public string Category { get; set; } = "general";
+    public string Category { get; set; } = "auto";
     /// How far results go beyond the draft, for every category.
     public string Strength { get; set; } = "fix";
     public bool Paste { get; set; }
@@ -59,7 +59,7 @@ public static class Program
         var e = new Engine { Language = args.SkipWhile(a => a != "--language").Skip(1).FirstOrDefault() ?? Settings.Current.Language };
         var category = Category.Named(args.SkipWhile(a => a != "--category").Skip(1).FirstOrDefault() ?? Settings.Current.Category);
         var strength = Strength.Named(args.SkipWhile(a => a != "--strength").Skip(1).FirstOrDefault() ?? Settings.Current.Strength);
-        if (args.Contains("--dry")) { output.WriteLine(Engine.Message(Shield.Seal(draft.Trim()), e.Language, category, strength)); return 0; }
+        if (args.Contains("--dry")) { output.WriteLine(category.IsAuto ? Engine.Sorting(Shield.Seal(draft.Trim())) : Engine.Message(Shield.Seal(draft.Trim()), e.Language, category, strength)); return 0; }
         try { output.WriteLine(e.Write(draft, category, strength, _ => { }).GetAwaiter().GetResult()); return 0; }
         catch (Exception x) when (x is Failure or IOException or System.ComponentModel.Win32Exception) { error.WriteLine(x.Message); return 1; }
     }
@@ -103,10 +103,10 @@ public sealed class Tool : IDisposable
         keys.AddHook((IntPtr _, int m, IntPtr w, IntPtr l, ref bool handled) => { if (m == Native.WmHotKey) { handled = true; Fix((int)w > 1 ? Category.All[(int)w - 1] : null); } else if (m == Native.WmInput) paster!.Heard(l); return IntPtr.Zero; });
         paster = new(keys.Handle);
         Task.Run(engine.Warm);
-        for (var n = 1; n < Category.All.Count; n++) // the first, General, has no key of its own
+        for (var n = 1; n < Category.All.Count; n++) // Auto and General have no key of their own
         {
             var key = Category.All[n].Key;
-            if (!Native.Types(key[0]) && Native.RegisterHotKey(keys.Handle, n + 1, Native.ModControl | Native.ModAlt | Native.ModNoRepeat, key[0])) hotKeys.Add(key);
+            if (key.Length > 0 && !Native.Types(key[0]) && Native.RegisterHotKey(keys.Handle, n + 1, Native.ModControl | Native.ModAlt | Native.ModNoRepeat, key[0])) hotKeys.Add(key);
         }
         if (!Native.RegisterHotKey(keys.Handle, 1, Native.ModControl | Native.ModAlt | Native.ModNoRepeat, 'D'))
             app.Dispatcher.BeginInvoke(() => Fail("Another app uses Ctrl+Alt+D. Use the icon next to the clock instead."));
@@ -141,8 +141,9 @@ public sealed class Tool : IDisposable
     /// Picked in the strip: it stays, and the prompt in hand is written again for it.
     private void Choose(Category c)
     {
+        var taken = strip.Found?.Id; // Auto had already found it
         Mine = c; strip.For(c, Far);
-        if (c.Id != made.Id && InHand) Start(lastDraft, c, true);
+        if (c.Id != made.Id && c.Id != taken && InHand) Start(lastDraft, c, true);
     }
     private void Strengthen(Strength s)
     {
@@ -177,7 +178,7 @@ public sealed class Tool : IDisposable
                 if (DateTime.UtcNow - drawn < TimeSpan.FromMilliseconds(80)) return;
                 drawn = DateTime.UtcNow;
                 app.Dispatcher.BeginInvoke(() => { if (run == id && strip.Busy) { if (strip.Phase == Phase.Thinking) strip.Enter(Phase.Writing); strip.Update(partial); } });
-            }));
+            }, found => app.Dispatcher.BeginInvoke(() => { if (run == id) { strip.Take(found); Tell(); } })));
             if (run != id) return;
             result = result.Replace("\r\n", "\n");
             lastResult = result; strip.Update(result);
@@ -223,7 +224,7 @@ public sealed class Tool : IDisposable
     /// Keeps the small size in step with the strip, whichever of the two is showing.
     private void Tell() => mini.Set(strip.Phase, resting ? "" : strip.Phase switch
     {
-        Phase.Thinking => strip.Category.Guide.Length == 0 ? "Reading" : strip.Category.Name, Phase.Writing => "Writing", Phase.Stopped => "Stopped", Phase.Failed => "Failed",
+        Phase.Thinking => (strip.Found ?? strip.Category) is { Guide.Length: > 0 } c ? c.Name : "Reading", Phase.Writing => "Writing", Phase.Stopped => "Stopped", Phase.Failed => "Failed",
         Phase.Done => strip.Note.StartsWith("Pasted") ? "Pasted" : "Ready", _ => "",
     }, strip.Shown.Length);
     private void Moved(object? _, EventArgs e) => app.Dispatcher.BeginInvoke(() => { strip.Replace(); mini.Replace(); });

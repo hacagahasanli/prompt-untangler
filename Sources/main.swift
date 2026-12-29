@@ -21,8 +21,8 @@ if args.contains("--fix") {
     let draft = String(decoding: FileHandle.standardInput.readDataToEndOfFile(), as: UTF8.self)
     let category = Category.named(option("--category") ?? UserDefaults.standard.string(forKey: "category") ?? "")
     let strength = Strength.named(option("--strength") ?? UserDefaults.standard.string(forKey: "strength") ?? "")
-    if args.contains("--dry") { print(Engine.message(Shield.seal(draft), category: category, strength: strength)); exit(0) }
-    runAsync { print(try await Engine.shared.write(draft, as: category, strength)) }
+    if args.contains("--dry") { print(category.isAuto ? Engine.sorting(Shield.seal(draft)) : Engine.message(Shield.seal(draft), category: category, strength: strength)); exit(0) }
+    runAsync { print(try await Engine.shared.write(draft, as: category, strength, onSort: { FileHandle.standardError.write(Data("category: \($0.id)\n".utf8)) })) }
 } else {
     MainActor.assumeIsolated {
         let app = NSApplication.shared, delegate = AppDelegate()

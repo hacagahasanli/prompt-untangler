@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7
+
+- **Auto** picks the category for you. It reads the draft first, which takes about a second, and the strip shows what it chose. It is the default for new users; if you had picked a category, that one stays.
+- **Blueprint**, a fourth stop on the strength slider: name a game or an app you want something like, and the prompt takes it apart. What makes it grip people, then each part in the order to build it, with what you should see when it is right.
+- On the Mac, ⌃⌥A for Autopilot now works. It was missing in 1.6.
+
 ## 1.6
 
 - **Autopilot**, a new category (⌃⌥A, Ctrl+Alt+A): hand your game over. The prompt tells the AI which decisions are now its own, what must be true when the game is right, and to keep playing and fixing until it is. Publishing, spending and permanent deletion stay with you.

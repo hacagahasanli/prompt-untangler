@@ -9,7 +9,7 @@ final class Worker: @unchecked Sendable { // shared state is guarded by `lock`
     let process = Process(), born = Date()
     private let input = Pipe(), output = Pipe()
     private let lock = NSLock()
-    private var buffer = Data(), text = ""
+    private var buffer = Data(), text = "", more = false
     private var onText: ((String) -> Void)?, onDone: ((Result<String, Error>) -> Void)?
 
     static let model = "claude-opus-5-6"
@@ -47,9 +47,10 @@ final class Worker: @unchecked Sendable { // shared state is guarded by `lock`
         try process.run()
     }
 
-    func ask(_ message: String, onText: @escaping (String) -> Void) async throws -> String {
+    /// `more`: another message follows, so the process stays.
+    func ask(_ message: String, more: Bool = false, onText: @escaping (String) -> Void) async throws -> String {
         try await withCheckedThrowingContinuation { c in
-            lock.lock(); self.onText = onText; onDone = { c.resume(with: $0) }; lock.unlock()
+            lock.lock(); text = ""; self.more = more; self.onText = onText; onDone = { c.resume(with: $0) }; lock.unlock()
             var line = try! JSONSerialization.data(withJSONObject: ["type": "user", "message": ["role": "user", "content": message]]); line.append(10)
             do { try input.fileHandleForWriting.write(contentsOf: line) } catch { finish(.failure(Failure("The Claude process has closed, try again."))) }
             DispatchQueue.global().asyncAfter(deadline: .now() + 60) { [weak self] in self?.finish(.failure(Failure("Claude did not answer in time. Check your connection."))) }
@@ -59,9 +60,9 @@ final class Worker: @unchecked Sendable { // shared state is guarded by `lock`
     func stop() { if process.isRunning { process.terminate() } }
 
     private func finish(_ r: Result<String, Error>) {
-        lock.lock(); let done = onDone; onDone = nil; onText = nil; lock.unlock()
+        lock.lock(); let done = onDone, last = !more; onDone = nil; onText = nil; lock.unlock()
         done?(r)
-        if done != nil { stop() }
+        if done != nil, last { stop() }
     }
 
     private func feed(_ d: Data) {
@@ -99,17 +100,24 @@ final class Engine {
         return m + strong(strength, category) + "<draft>\n\(sealed.text)\n</draft>\n\nWrite the master prompt for this draft. Output only that message." + (language == "en" ? " Write it in English." : "")
     }
 
-    /// The draft becomes a master prompt.
-    func write(_ text: String, as category: Category, _ strength: Strength, onText: @escaping (String) -> Void = { _ in }) async throws -> String {
+    nonisolated static func sorting(_ sealed: Shield.Sealed) -> String { sortQuestion + "\n\n<draft>\n\(sealed.text)\n</draft>" }
+
+    /// The draft becomes a master prompt. With Auto, `onSort` hears which category it turned out to be.
+    func write(_ text: String, as category: Category, _ strength: Strength, onSort: (Category) -> Void = { _ in }, onText: @escaping (String) -> Void = { _ in }) async throws -> String {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard text.count > 1 else { throw Failure("There is no text.") }
         let sealed = Shield.seal(text)
         guard sealed.text.count <= 20_000 else { throw Failure("The text is too long (over 20,000 characters).") }
-        var extra = ""
+        var extra = "", category = category
         for _ in 0..<2 {
             let worker: Worker
             if let s = spare, s.process.isRunning, Date().timeIntervalSince(s.born) < 1800 { worker = s; spare = nil } else { worker = try Worker(language: language) }
             active = worker
+            if category.isAuto {
+                category = .sorted(try await worker.ask(Self.sorting(sealed), more: true) { _ in })
+                guard active === worker else { throw Failure("Stopped.") }
+                onSort(category)
+            }
             let raw = try await worker.ask(Self.message(sealed, language: language, category: category, strength: strength) + extra, onText: onText)
             let body = raw.trimmingCharacters(in: .whitespacesAndNewlines)
             let lost = Shield.missing(from: sealed.text, in: body)

@@ -31,7 +31,7 @@ Limits on all of the above
 - A remedy or a cause the draft does not name is a candidate ("such as", "check whether"), never an order or a diagnosis.
 - This is the user's usual work, not proof that this draft is about it. If the draft is plainly about something else, leave the block aside completely. In a short question, a reply or a greeting it changes nothing but, at most, a word.
 
-# Limits at boost and invent
+# Limits above fix
 
 Limits on all of the above
 - First read the draft as if this block did not exist: what does each phrase mean in the user's language, every negation and idiom included? The field never changes that meaning. Azerbaijani without its letters is easy to misread here: "basa dusmursen" is "başa düşmürsən", you do not understand, not a return to the start.
