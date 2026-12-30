@@ -39,30 +39,28 @@ Then type `/untangle` and your messy draft. If you like what comes back, [get th
 
 ## Before and after
 
+<img src="docs/before-after.jpg" width="100%" alt="Two browser shooters built by Claude from the same request, each with a rifle in hand and one enemy ahead. Left, from the plain prompt: painted-looking houses, a plastic-looking gun, clay-like hands. Right, from the untangled prompt: a street of scanned plaster, brick and asphalt, and a worn steel rifle held in fabric gloves.">
+
+<sub>Real screenshots of two games Claude Opus 5.6 built from these two prompts, one build each, working alone. I had tuned the rules on this very request, so take it as a good case, not an average. The plain game has more in it (seven guns and grenades, against two guns) and took about 75 minutes; the untangled one took about two hours. [What else I saw](docs/examples.md#gaming-blueprint-with-both-games).</sub>
+
 You copy this:
 
-> make me a game like cs go but in the browser, bots r fine, needs to feel right when u shoot
+> make me a game like cs go in the browser, realistic graphics like the real one, guns too, bots r fine
 
-11 seconds later you paste this (*Auto* chose *Gaming*, strength *Blueprint*; shortened, here is [the full run](docs/examples.md#gaming-blueprint)):
+10 seconds later you paste this (*Gaming*, *Blueprint*; shortened, here is [the full run](docs/examples.md#gaming-blueprint-with-both-games)):
 
-> Make me a round-based tactical FPS like CS:GO that runs in the browser, me and bot teammates against a bot team. The shooting has to feel right above all. […]
+> Make me a round-based tactical first-person shooter that runs in the browser: the tension of CS:GO, realistic graphics, me and bots against bots. […]
 >
-> 1. **Movement:** quick acceleration, hard stops. Tapping the opposite key (counter-strafe) kills your speed almost instantly, and only then is the shot accurate. […]
-> 2. **Gunplay:** hitscan rifle, exact first bullet when standing still, then a fixed spray pattern that climbs and swings sideways, so it can be learned. […]
-> 3. **Shot feedback:** view punch, muzzle flash, tracers, bullet-hole decals that show the spray on the wall, and a sharp crack over a low thump. […]
-> 5. **Bots:** they know only what they see or hear, with reaction time and aim error. […]
+> 1. **Gunplay:** hitscan rifle, first bullet exact, then recoil climbs in a learnable pattern. […]
+> 2. **Rifle and hands:** a free-licensed real model with thin barrel, stepped receiver, curved magazine and worn bevelled edges. […]
+> 3. **Place:** […] Scanned CC0 materials (Poly Haven, ambientCG), recessed doors, sills, cables, crates. […]
+> 5. **Bots:** they know only what they see or hear, react with a human delay, hold angles, plant, defuse and trade kills. […]
 >
-> Finish and play each part before starting the next, checking screenshots from the player's view and keeping the frame rate steady. At the end, tell me what you couldn't test.
+> Run and play each part before starting the next. Put screenshots from the player's eye beside real photos and fix the biggest difference first, at least three rounds, rifle first. […]
+
+"Realistic graphics" gives an AI nothing to build, so it draws everything itself. The untangled prompt says where the real thing comes from.
 
 [More unedited runs](docs/examples.md): a trip, an apology email, a coffee shop page, and a game clip with the video that came out of it.
-
-### Why the exact words matter
-
-"Better graphics" gives an AI nothing to build. The name of the thing does:
-
-<img src="docs/words.jpg" width="100%" alt="Five moments from one shooter, each split in two: the left half without a layer, the right half with it. Better graphics becomes real models with hands on the gun. More detail becomes rust, wood and salt with normal maps. Nice atmosphere becomes light shafts and dust in the air. Cinematic becomes tone mapping, bloom and colour grade. Add water becomes a wave with foam and reflections.">
-
-<sub>Each picture is one moment of my own game with a single layer switched off (left) and on (right). It shows what the words mean; the game was not made with this tool.</sub>
 
 ## Why it is different
 

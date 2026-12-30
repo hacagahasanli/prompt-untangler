@@ -10,6 +10,12 @@ Kopyaladığın qarışıq mətni master prompt-a çevirən Mac və Windows app-
 2. ⌃⌥D (Control + Option + D) bas.
 3. ⌘V ilə yapışdır.
 
+## Əvvəl və sonra
+
+![Eyni istəkdən qurulan iki oyun: solda adi prompt, sağda düzəldilmiş prompt](docs/before-after.jpg)
+
+Hər iki oyunu Claude Opus 5.6 özü qurub, hər promptdan bir dəfə. Qaydaları məhz bu istək üzərində təkmilləşdirmişəm, ona görə bu, yaxşı haldır, orta nəticə deyil. [Tam promptlar və zəif yerlər](docs/examples.md#gaming-blueprint-with-both-games) (ingiliscə).
+
 ## Quraşdırma
 
 Hər iki sistemdə quraşdırılmış və giriş edilmiş [Claude Code](https://code.claude.com/docs/en/setup) lazımdır.

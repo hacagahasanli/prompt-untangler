@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8
+
+- **Realistic games look more real.** When you ask for something realistic, or name a game that is, the prompt now says where the realism comes from: scanned materials, a photographed sky and real models with a free licence, the right size and place for the gun in your hands, and screenshots held beside real photos.
+- It also names what usually gives a fake away: hands the same colour as the gun, damage on every wall, a hard blue or blank white sky, an empty street.
+- Drawn styles, such as pixel art, are left as they were.
+
 ## 1.7
 
 - **Auto** picks the category for you. It reads the draft first, which takes about a second, and the strip shows what it chose. It is the default for new users; if you had picked a category, that one stays.
