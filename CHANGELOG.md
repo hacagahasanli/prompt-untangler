@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9
+
+- **Battles you can feel.** For a realistic game where people run, fight and die, the prompt now says how it moves: the gun drops and swings while you run, bodies fall along the shot and the weapon lies beside them, you see your own death from the ground, and rounds that miss crack past.
+- **Soldiers that are big on the screen.** It gives their height and gear, and also the angle of view and the usual distance, which is what made them look like dolls.
+- It asks the AI to record short clips of a run, a kill and your own death, and to repair what looks stiff. Calm games get none of this.
+
 ## 1.8
 
 - **Realistic games look more real.** When you ask for something realistic, or name a game that is, the prompt now says where the realism comes from: scanned materials, a photographed sky and real models with a free licence, the right size and place for the gun in your hands, and screenshots held beside real photos.

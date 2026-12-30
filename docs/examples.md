@@ -1,6 +1,6 @@
 # Examples
 
-Real runs of the app (1.5.0, 1.7.0 for the first Blueprint one, and a test build of 1.8.0 for the last): the draft as it was typed, and the first result exactly as the app gave it. Nothing was picked from several tries or edited. Yours will differ, because Claude writes each one anew.
+Real runs of the app (1.5.0, 1.7.0 for the first Blueprint one, and a test build of 1.9.0 for the last): the draft as it was typed, and the first result exactly as the app gave it. Nothing was picked from several tries or edited. Yours will differ, because Claude writes each one anew.
 
 - [General, Fix](#general-fix): a trip with parents
 - [Copywriting, Fix](#copywriting-fix): an apology to customers
@@ -176,36 +176,38 @@ make me a game like cs go but in the browser, bots r fine, needs to feel right w
 make me a game like cs go in the browser, realistic graphics like the real one, guns too, bots r fine
 ```
 
-10 seconds later:
+11 seconds later:
 
-> Make me a round-based tactical first-person shooter that runs in the browser: the tension of CS:GO, realistic graphics, me and bots against bots. You die once per round and then watch, so every corner is a decision; the bomb forces one side to move and the other to wait. It must be an original game with its own name, map, characters, sounds and art; nothing is taken from CS:GO.
+> Build me an original tactical first-person shooter that runs in the browser, with the tension of CS:GO and graphics that look real. You die once and then watch, so every corner is a decision. The bomb forces one side to move while the other waits, and money makes a lost round hurt in the next. It's me and bots against bots. Give it its own name, map, characters, sounds and art, with nothing taken from the real game.
 >
-> Build in this order; numbers are starting values, tune them by playing:
+> Build in this order (values are starting points, tune them by playing):
+> 1. Movement and gunplay, in plain shapes: quick stops, accurate when still, wild when running. The first bullet is exact, then the spray climbs in a learnable pattern. Headshots reward aim.
+> 2. Gun and hands: a freely licensed real model with dark grey metal, bevelled edges and wear only where hands rub. Gloves, sleeves and gun differ in colour. It fills the lower right, and the reload hand really moves the magazine.
+> 3. Place: one two-site map, most meetings at 5 to 15 m. Use scanned materials and an HDRI sky (Poly Haven, ambientCG; note licences). Plaster over stone, recessed doors, cables, crates and awnings; walls mostly calm, damage only at bases and corners.
+> 4. People and light: realistic soldiers (e.g. Microsoft Rocketbox) about 1.85 m tall, with helmet, plate carrier and pouches. With a 75-degree horizontal view, they fill a fifth of the screen height at 10 m. Soft sun shadows, ambient occlusion, neutral grade, pale hazy sky.
+> 5. Motion and death: running swings the lowered gun several centimetres while the horizon stays steady. Bodies fall along the shot as ragdolls and the weapon drops beside them. My own death is seen from inside, then cuts to a teammate.
+> 6. Rounds and money: buy time, plant, defuse, and win or loss income that forces a choice between saving and buying. Pistols, SMGs, rifles and a sniper each have a clear job.
+> 7. Bots and sound: bots react only to what they see or hear, with human delay and error. They hold angles, trade kills and rotate. Footsteps reveal direction and surface, walking is silent, and near misses crack past.
 >
-> 1. Gunplay: hitscan rifle, first bullet exact, then recoil climbs in a learnable pattern. Standing still is accurate, running is not; counter-strafing stops you almost at once. Test it on plain walls.
-> 2. Rifle and hands: a free-licensed real model with thin barrel, stepped receiver, curved magazine and worn bevelled edges. Dark grey metal, gloves and sleeves in clearly different tones, never one brown lump. Own narrower camera, lower right, pointing at the crosshair; the hand really moves the magazine.
-> 3. Place: one compact map, two bomb sites, a mid that links them, corners where teams meet seconds after the start. Scanned CC0 materials (Poly Haven, ambientCG), recessed doors, sills, cables, crates. Damage only at bases and corners, no empty streets.
-> 4. People and light: Microsoft Rocketbox bodies in tactical gear, rifle shouldered, feet matching speed. Hazy HDRI sky with one matching sun, ambient occlusion, neutral tone mapping, readable shade; no orange grade or deep blue sky.
-> 5. Bots: they know only what they see or hear, react with a human delay, hold angles, plant, defuse and trade kills.
-> 6. Rounds: buy time, about two minutes, 40-second bomb; money carries over, so a loss hurts the next round.
-> 7. Sound: positional footsteps by surface, silent when walking; gunshots muffled behind walls.
+> Online play is left for later.
 >
-> Leave online play for later. Check and note every asset licence.
->
-> Run and play each part before starting the next. Put screenshots from the player's eye beside real photos and fix the biggest difference first, at least three rounds, rifle first. Keep it smooth on an ordinary laptop. Finish with a link or one command that opens it, and tell me what you couldn't test.
+> Get each part running and play it before starting the next; load the real assets right after part 1. Compare screenshots from the player's eye with real photos, fix the biggest difference first, and do at least three rounds. Record short clips of a run, a kill and my own death, and fix whatever looks stiff or weightless. Keep it smooth on an ordinary laptop. Choose the tech yourself, give me the simplest way to open it, and tell me honestly what you couldn't test.
 
-<img src="before-after.jpg" width="100%" alt="Two browser shooters built by Claude from the same request, each with a rifle in hand and one enemy ahead. Left, from the plain prompt: painted-looking houses, a plastic-looking gun, clay-like hands. Right, from the untangled prompt: a street of scanned plaster, brick and asphalt, and a worn steel rifle held in fabric gloves.">
+<img src="before-after.jpg" width="100%" alt="Two browser shooters built by Claude from the same request, each with a rifle in hand and one soldier about six metres ahead. Left, from the plain prompt: painted-looking houses, a plastic-looking gun, clay-like hands. Right, from the untangled prompt: a narrow street of stained plaster and cobbles with ivy, a dark steel rifle, and a large soldier with helmet, vest and knee pads aiming back.">
 
-Claude Opus 5.6 built a game from the draft and another from this prompt. Each worked alone in an empty folder, once, with the same tools. I set up the same moment in both games for the pictures: a rifle in hand, one enemy ahead.
+<img src="battle.webp" width="100%" alt="The untangled game in motion: the rifle drops and swings while running, two soldiers are shot and fall to the ground, then the player is hit and sees the street from the ground.">
 
-- **From the draft** (about 75 minutes): everything is drawn by code, with no scanned material or real model. It has seven guns, grenades and rounds that work, and it looks like a cartoon.
-- **From the untangled prompt** (about two hours): scanned surfaces and a sky from Poly Haven, a real rifle model, Microsoft Rocketbox soldiers. It has only two guns and no grenades.
+Claude Opus 5.6 built a game from the draft and another from this prompt. Each worked alone in an empty folder, once, with the same tools. I set up the same moment in both games for the pictures: a rifle in hand, one enemy about six metres ahead.
+
+- **From the draft** (about 75 minutes): everything is made by code, with no scanned material or ready model. It has seven guns, grenades and rounds that work, and it looks like a cartoon.
+- **From the untangled prompt** (about an hour and three quarters): scanned surfaces, a photographed sky, real gun models, Microsoft Rocketbox soldiers and recorded shots. It has six guns and no grenades. A soldier ten metres away fills about a fifth of the screen height, the gun swings several centimetres in a run, and you see your own death from the ground.
 
 What is weak:
 
-- One build each, on a request I had been tuning the rules with.
+- One build each, on a request I had been tuning the rules with. In the build before this one the soldiers still looked small, so the rules now name the angle of view as well as the height.
 - In an earlier try, a note outside the prompt told Claude it may use free assets. With that hint, the plain draft gave a good-looking game too. Knowing where to look is most of the difference.
-- The sky in the picture is blank white. The rules were changed afterwards to ask for a pale blue one; that change has not been built and compared.
-- Nobody has judged how either game plays.
+- The prompt asks for fights at 5 to 15 metres. In matches between bots only about half the kills were; most of the others were farther away.
+- The sky is a flat pale grey-blue with hardly any cloud.
+- Nobody has judged how either game plays, or listened to the sound.
 
-Assets in the right-hand game: AKM by LonesomeDucky (OpenGameArt, CC0), surfaces, props and sky from [Poly Haven](https://polyhaven.com) (CC0), hands from [WebXR Input Profiles](https://github.com/immersive-web/webxr-input-profiles) (MIT), people from [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT).
+Assets in the right-hand game: people and their walk and run from [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT); surfaces, props, sky and one pistol from [Poly Haven](https://polyhaven.com) (CC0); recorded sounds from OpenGameArt (CC0). From Sketchfab, all [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and changed (recoloured, split, reduced): "AK-74M Assault Rifle" by FJH (the rifle in the picture), "HK 416 A7 (free download)" by r4m, "Submachine Gun" by J.J.West, "Sniper rifle GameReady Free" by pashtetuser, "M1911 pistol" by e.belous, "fps arms" by DJMaesen, "Simple C4- Bomb" by Blender3D.

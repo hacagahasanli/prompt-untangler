@@ -39,26 +39,28 @@ Then type `/untangle` and your messy draft. If you like what comes back, [get th
 
 ## Before and after
 
-<img src="docs/before-after.jpg" width="100%" alt="Two browser shooters built by Claude from the same request, each with a rifle in hand and one enemy ahead. Left, from the plain prompt: painted-looking houses, a plastic-looking gun, clay-like hands. Right, from the untangled prompt: a street of scanned plaster, brick and asphalt, and a worn steel rifle held in fabric gloves.">
+<img src="docs/before-after.jpg" width="100%" alt="Two browser shooters built by Claude from the same request, each with a rifle in hand and one soldier about six metres ahead. Left, from the plain prompt: painted-looking houses, a plastic-looking gun, clay-like hands. Right, from the untangled prompt: a narrow street of stained plaster and cobbles with ivy, a dark steel rifle, and a large soldier with helmet, vest and knee pads aiming back.">
 
-<sub>Real screenshots of two games Claude Opus 5.6 built from these two prompts, one build each, working alone. I had tuned the rules on this very request, so take it as a good case, not an average. The plain game has more in it (seven guns and grenades, against two guns) and took about 75 minutes; the untangled one took about two hours. [What else I saw](docs/examples.md#gaming-blueprint-with-both-games).</sub>
+<img src="docs/battle.webp" width="100%" alt="The untangled game in motion: the rifle drops and swings while running, two soldiers are shot and fall to the ground, then the player is hit and sees the street from the ground.">
+
+<sub>Real screenshots and play from two games Claude Opus 5.6 built from these two prompts, one build each, working alone; I set up the moments. I had tuned the rules on this very request, through several earlier builds, so take it as a good case, not an average. The plain game took about 75 minutes and has grenades; the untangled one took about an hour and three quarters and has none. [What is weak, and who made the models](docs/examples.md#gaming-blueprint-with-both-games).</sub>
 
 You copy this:
 
 > make me a game like cs go in the browser, realistic graphics like the real one, guns too, bots r fine
 
-10 seconds later you paste this (*Gaming*, *Blueprint*; shortened, here is [the full run](docs/examples.md#gaming-blueprint-with-both-games)):
+11 seconds later you paste this (*Gaming*, *Blueprint*; shortened, here is [the full run](docs/examples.md#gaming-blueprint-with-both-games)):
 
-> Make me a round-based tactical first-person shooter that runs in the browser: the tension of CS:GO, realistic graphics, me and bots against bots. […]
+> Build me an original tactical first-person shooter that runs in the browser, with the tension of CS:GO and graphics that look real. […]
 >
-> 1. **Gunplay:** hitscan rifle, first bullet exact, then recoil climbs in a learnable pattern. […]
-> 2. **Rifle and hands:** a free-licensed real model with thin barrel, stepped receiver, curved magazine and worn bevelled edges. […]
-> 3. **Place:** […] Scanned CC0 materials (Poly Haven, ambientCG), recessed doors, sills, cables, crates. […]
-> 5. **Bots:** they know only what they see or hear, react with a human delay, hold angles, plant, defuse and trade kills. […]
+> 1. **Movement and gunplay:** […] The first bullet is exact, then the spray climbs in a learnable pattern. […]
+> 2. **Gun and hands:** a freely licensed real model with dark grey metal, bevelled edges and wear only where hands rub. […]
+> 4. **People and light:** […] about 1.85 m tall, with helmet, plate carrier and pouches. With a 75-degree horizontal view, they fill a fifth of the screen height at 10 m. […]
+> 5. **Motion and death:** running swings the lowered gun several centimetres while the horizon stays steady. Bodies fall along the shot as ragdolls and the weapon drops beside them. […]
 >
-> Run and play each part before starting the next. Put screenshots from the player's eye beside real photos and fix the biggest difference first, at least three rounds, rifle first. […]
+> […] Compare screenshots from the player's eye with real photos, fix the biggest difference first, and do at least three rounds. […]
 
-"Realistic graphics" gives an AI nothing to build, so it draws everything itself. The untangled prompt says where the real thing comes from.
+"Realistic graphics" gives an AI nothing to build, so it draws everything itself. The untangled prompt says where the real thing comes from, how big it is on the screen and how it moves.
 
 [More unedited runs](docs/examples.md): a trip, an apology email, a coffee shop page, and a game clip with the video that came out of it.
 

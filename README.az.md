@@ -14,6 +14,8 @@ Kopyaladığın qarışıq mətni master prompt-a çevirən Mac və Windows app-
 
 ![Eyni istəkdən qurulan iki oyun: solda adi prompt, sağda düzəldilmiş prompt](docs/before-after.jpg)
 
+![Düzəldilmiş promptun oyunu hərəkətdə: qaçış, iki əsgərin ölümü və oyunçunun öz ölümü](docs/battle.webp)
+
 Hər iki oyunu Claude Opus 5.6 özü qurub, hər promptdan bir dəfə. Qaydaları məhz bu istək üzərində təkmilləşdirmişəm, ona görə bu, yaxşı haldır, orta nəticə deyil. [Tam promptlar və zəif yerlər](docs/examples.md#gaming-blueprint-with-both-games) (ingiliscə).
 
 ## Quraşdırma
